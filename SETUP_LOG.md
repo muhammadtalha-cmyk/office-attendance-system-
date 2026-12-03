@@ -21,3 +21,9 @@
 - `docker --version`: `Docker version 29.6.2, build dfc4efb`
 - `docker compose version`: `Docker Compose version v5.3.1`
 - Started Docker Desktop (`open -a Docker`) and verified `docker info` succeeds.
+
+## Step 3 - Python Environments
+- Status: DONE
+- Ran `python3 setup_env.py`.
+- Note: `cryptography 51.0.0` attempted to build from source without Rust (`cargo`/`rustc` not installed); installed prebuilt wheel (`cryptography 48.0.1`) via `--only-binary=:all:` and re-ran `python3 setup_env.py` cleanly.
+- Verified `.venv-app` (`app ok`) and `.venv-mp` (`mp ok`).
