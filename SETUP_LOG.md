@@ -27,3 +27,9 @@
 - Ran `python3 setup_env.py`.
 - Note: `cryptography 51.0.0` attempted to build from source without Rust (`cargo`/`rustc` not installed); installed prebuilt wheel (`cryptography 48.0.1`) via `--only-binary=:all:` and re-ran `python3 setup_env.py` cleanly.
 - Verified `.venv-app` (`app ok`) and `.venv-mp` (`mp ok`).
+
+## Step 4 - Download Models & Docker Image
+- Status: DONE
+- Verified `InsightEngine('buffalo_l')` -> `model ready`.
+- `~/.insightface/models/buffalo_l` size: `325M` (contains `1k3d68.onnx`, `2d106det.onnx`, `det_10g.onnx`, `genderage.onnx`, `w600k_r50.onnx`).
+- Pulled `docker.io/library/postgres:16`.
