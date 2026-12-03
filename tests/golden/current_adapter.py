@@ -11,11 +11,22 @@ sys.path.insert(0, HERE)
 class CurrentAdapter:
     def __init__(self, data_dir, engine_factory=None):
         os.environ["MG_DATA_DIR"] = data_dir
+        import server.config  # ensure .env is loaded before overriding MG_DATABASE_URL
+        os.environ.pop("MG_DATABASE_URL", None)
+        if os.environ.get("MG_TEST_DATABASE_URL"):
+            os.environ["MG_DATABASE_URL"] = os.environ["MG_TEST_DATABASE_URL"]
         from server import db
         from server.engine import Face
         from server.service import AttendanceService
         from fake_engine import make_engine
         self.db = db
+        if os.environ.get("MG_TEST_DATABASE_URL"):
+            c = db.connect()
+            for t in ("alerts", "zone_events", "sightings", "person_last_seen", "unknown_embeddings", "unknown_clusters", "video_clips",
+                      "camera_uptime", "zones", "cameras", "attendance", "recognitions", "person_photos", "people", "api_tokens",
+                      "user_offices", "users", "audit_log", "office_settings", "offices", "settings", "meta", "schema_migrations"):
+                c.execute(f"DROP TABLE IF EXISTS {t} CASCADE")
+            c.close()
         db.init_db()
         self.conn = db.connect()
         self.office = self.conn.scalar("SELECT MIN(id) FROM offices")

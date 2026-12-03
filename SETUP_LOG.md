@@ -47,3 +47,10 @@
 - `go build -o motiongate .`: compiled cleanly with 0 errors.
 - `go test -v ./...`: all 16 tests passed (`ok motiongate 1.071s`).
 - No Go code fixes were needed.
+
+## Step 7 - Python Tests (SQLite & PostgreSQL)
+- Status: DONE
+- **Fix:** `tests/golden/current_adapter.py` (`CurrentAdapter.__init__`): ensured `server.config` loads `.env` first, then cleared `MG_DATABASE_URL` (or set it to `MG_TEST_DATABASE_URL` when provided, dropping tables with `CASCADE` before `db.init_db()`). Previously, having `.env` present caused `test_golden.py` to write to the `motiongate` database and fail on the second run with `uq_people_code` (`E-A` duplicate). Reset `motiongate` DB after fixing.
+- **SQLite:** 79 tests, 0 failures, 0 errors, 0 skipped + Go vet/build/test (`ALL PASSED`, 49s).
+- **PostgreSQL (`motiongate_test`):** 79 tests, 0 failures, 0 errors, 0 skipped + Go vet/build/test (`ALL PASSED`, 84s).
+- **Optional real-face golden:** skipped (original `motiongate-attendance-clean.zip` not provided).

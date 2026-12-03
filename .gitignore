@@ -59,3 +59,9 @@ clips/
 
 # test fixtures are allowed (videos are ignored everywhere else)
 !tests/fixtures/*.mp4
+
+# rehearsal & demo runtime folders
+data_rehearsal/
+recordings_rehearsal/
+clips_rehearsal/
+demo_people/
