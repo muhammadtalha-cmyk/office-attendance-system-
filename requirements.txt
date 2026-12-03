@@ -1,0 +1,4 @@
+# MediaPipe person + face detection service (venv: .venv-mp)
+mediapipe
+opencv-python
+numpy

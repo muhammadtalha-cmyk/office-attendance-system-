@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, avatar, badge, method_badge, filterbar, delete_btn with context %}{% block title %}Attendance {{ ds }}{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Attendance · {{ day.strftime('%A, %d %B %Y') }}</h1>
+<div class="sub">{% if not working %}<span class="badge warn">non-working day</span> {% endif %}{{ counts.attended }} present ({{ counts.late }} late) · {{ counts.absent }} not arrived · {{ counts.leave }} on leave · {{ counts.enrolled }} enrolled</div></div>
+<div class="actions"><a class="btn" href="{{ url_for('attendance', day=prev, tab=tab, q=f.q, department=f.department) }}">←</a>
+<form method="get" class="inline"><input type="hidden" name="tab" value="{{ tab }}"><input type="date" name="day" value="{{ ds }}" onchange="this.form.submit()" style="width:auto"></form>
+<a class="btn" href="{{ url_for('attendance', day=nxt, tab=tab, q=f.q, department=f.department) }}">→</a>
+<a class="btn" href="{{ url_for('attendance_csv', **{'from': ds, 'to': ds, 'q': f.q, 'department': f.department}) }}">⬇ CSV</a></div></div>
+<div class="card">
+{{ filterbar(f, deps, url_for('attendance'), {'day': ds, 'tab': tab}) }}
+<div class="tabs"><a class="{{ 'on' if tab != 'absent' }}" href="{{ url_for('attendance', day=ds, tab='present', q=f.q, department=f.department) }}">Present ({{ present|length }})</a>
+<a class="{{ 'on' if tab == 'absent' }}" href="{{ url_for('attendance', day=ds, tab='absent', q=f.q, department=f.department) }}">Not arrived / absent ({{ absent|length }})</a></div>
+{% if tab != 'absent' %}
+{% if present %}<div class="tablewrap"><table><thead><tr><th>Enrolled → camera</th><th>Person</th><th>Department</th><th>In / out</th><th>Status</th><th>Match</th><th>How</th><th></th></tr></thead><tbody>
+{% for a in present %}<tr>
+  <td><div class="pair"><figure>{{ avatar(a.ref_photo, a.name) }}<figcaption>enrolled</figcaption></figure><span class="arrow">→</span><figure>{{ avatar(a.snapshot, '?') }}<figcaption>{{ a.first_in_camera or 'camera' if a.snapshot else 'none' }}</figcaption></figure></div></td>
+  <td><div class="who"><div><b><a href="{{ url_for('person_detail', pid=a.person_id) }}">{{ a.name }}</a></b><small class="mono">{{ a.employee_code or '' }}</small></div></div></td>
+  <td>{{ a.department or '–' }}</td>
+  <td>{{ a.first_in|hhmm }} → {{ a.last_out|hhmm if a.last_out else '…' }}<br><small class="mut">last seen {{ a.last_seen|hhmm }}</small></td><td>{{ badge(a.status) }}</td>
+  <td>{{ ('%.0f%%' % (a.similarity * 100)) if a.similarity else '–' }}</td><td>{{ method_badge(a.method) }}{% if a.note %}<br><small class="mut">{{ a.note }}</small>{% endif %}</td>
+  <td class="right">{% if can_write %}{{ delete_btn(url_for('attendance_delete', aid=a.id), 'Remove', 'Remove this attendance record?', request.full_path) }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty">Nobody marked present for this day{% if f.q or f.department %} with these filters{% endif %}.</div>{% endif %}
+{% else %}
+{% if absent %}<div class="tablewrap"><table><thead><tr><th>Person</th><th>Department</th><th>Marked</th>{% if can_write %}<th>Mark manually (reason required)</th>{% endif %}</tr></thead><tbody>
+{% for s in absent %}<tr><td><div class="who">{{ avatar(s.ref_photo, s.name) }}<div><b><a href="{{ url_for('person_detail', pid=s.id) }}">{{ s.name }}</a></b><small class="mono">{{ s.employee_code or '' }}</small></div></div></td>
+  <td>{{ s.department or '–' }}</td><td>{% if s.marked %}{{ badge(s.marked) }}{% else %}–{% endif %}</td>
+  {% if can_write %}<td><form method="post" action="{{ url_for('attendance_mark') }}" style="display:flex;gap:6px;align-items:center">{{ csrf() }}
+    <input type="hidden" name="person_id" value="{{ s.id }}"><input type="hidden" name="day" value="{{ ds }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+    <select name="status" style="width:auto"><option value="present">Present</option><option value="late">Late</option><option value="leave">On leave</option><option value="absent">Absent</option></select>
+    <input type="text" name="note" placeholder="reason (required)" required style="width:180px"><button class="btn sm">Mark</button></form></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty">Everyone is accounted for.</div>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

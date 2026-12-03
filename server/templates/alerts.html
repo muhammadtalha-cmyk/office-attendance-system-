@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Alerts · {{ office.name }}</h1></div></div>
+<div class="card"><div class="tabs">{% for s in ('open','ack','closed','all') %}<a class="{{ 'on' if st == s }}" href="{{ url_for('alerts', status=s) }}">{{ s|title }}</a>{% endfor %}</div>
+{% if rows %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Alert</th><th>Where / who</th><th>Evidence</th><th>Status</th><th></th></tr></thead><tbody>
+{% for a in rows %}<tr><td>{{ a.ts|dt('%d %b %H:%M:%S') }}<br><small class="mut">{{ a.ts|ago }}</small></td>
+<td><span class="badge {{ 'bad' if a.severity == 'critical' else 'warn' }}">{{ a.kind }}</span><br><small class="mut">{{ (a.details or {}).get('reason') or '' }}</small></td>
+<td>{{ a.camera_name or '–' }}{% if a.zone_name %} · {{ a.zone_name }}{% endif %}<br>{% if a.person_id %}<a href="{{ url_for('person_detail', pid=a.person_id) }}">{{ a.person_name }}</a>{% else %}<span class="mut">unidentified</span>{% endif %}</td>
+<td>{% if a.snapshot %}<img class="avatar" src="{{ media(a.snapshot) }}" alt="">{% endif %}{% if a.clip_id and a.clip_status == 'ready' %} <a class="btn sm" href="{{ url_for('clip_stream', clip_id=a.clip_id) }}" target="_blank">▶ clip</a>{% elif a.clip_id %} <span class="badge">clip {{ a.clip_status }}</span>{% endif %}</td>
+<td><span class="badge {{ {'open':'bad','ack':'warn','closed':'ok'}[a.status] }}">{{ a.status }}</span>{% if a.acked_by %}<br><small class="mut">{{ a.acked_by }}</small>{% endif %}</td>
+<td class="right">{% if can_write %}{% if a.status == 'open' %}<form class="inline" method="post" action="{{ url_for('alert_status', aid=a.id) }}">{{ csrf() }}<input type="hidden" name="status" value="ack"><button class="btn sm">Acknowledge</button></form>{% endif %}{% if a.status != 'closed' %}<form class="inline" method="post" action="{{ url_for('alert_status', aid=a.id) }}">{{ csrf() }}<input type="hidden" name="status" value="closed"><button class="btn sm">Close</button></form>{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No alerts.</div>{% endif %}</div>
+{% endblock %}

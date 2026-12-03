@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}KPIs{% endblock %}
+{% block content %}
+<div class="top"><div><h1>KPIs · {{ office.name }}</h1><div class="sub">{{ d1 }} → {{ d2 }} · {{ k.timezone }}</div></div>
+<div class="actions"><form class="filters" method="get" style="margin:0"><div><input type="date" name="from" value="{{ d1 }}"></div><div><input type="date" name="to" value="{{ d2 }}"></div><div class="btns"><button class="btn primary">Apply</button></div></form>
+<a class="btn" href="{{ url_for('kpis_csv', **{'from': d1, 'to': d2}) }}">⬇ CSV</a></div></div>
+<div class="kpis">
+ <div class="kpi ok"><span>On site now</span><strong>{{ k.today.headcount_now }}</strong></div>
+ <div class="kpi"><span>On-time rate</span><strong>{{ k.on_time_rate|pct }}</strong><small> {{ k.present }} on time · {{ k.late }} late</small></div>
+ <div class="kpi"><span>Avg arrival / departure</span><strong style="font-size:1.4rem">{{ k.avg_arrival or '–' }} / {{ k.avg_departure or '–' }}</strong></div>
+ <div class="kpi"><span>Avg hours on site / day</span><strong>{{ k.avg_hours_per_day if k.avg_hours_per_day is not none else '–' }}</strong></div>
+ <div class="kpi late"><span>Unknown people</span><strong>{{ k.unknown_people }}</strong></div>
+ <div class="kpi"><span>Recognition</span><strong>{{ k.recognition_quality.matched_pct|pct }}</strong><small> matched · review {{ k.recognition_quality.review_pct|pct }} · unknown {{ k.recognition_quality.unknown_pct|pct }}</small></div>
+</div>
+<div class="row eq" style="margin-top:16px">
+<div class="card"><h2>Entries / exits per hour (today)</h2>{% set e=k.hourly_today.entries %}{% set x=k.hourly_today.exits %}{% set mx = ((e + x)|max) or 1 %}
+ <div style="display:flex;align-items:flex-end;gap:3px;height:110px">{% for h in range(24) %}<div title="{{ h }}:00 · in {{ e[h] }} / out {{ x[h] }}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="display:block;background:var(--late);height:{{ x[h]/mx*100 }}%"></i><i style="display:block;background:var(--acc);height:{{ e[h]/mx*100 }}%"></i></div>{% endfor %}</div>
+ <div class="mut small">teal = entries, amber = exits · 00h → 23h · line crossings today: in {{ k.hourly_today.line_in|sum }} / out {{ k.hourly_today.line_out|sum }}</div></div>
+<div class="card"><h2>Alerts by type</h2>{% if k.alerts_by_type %}<table><tbody>{% for a, n in k.alerts_by_type.items() %}<tr><td>{{ a }}</td><td><b>{{ n }}</b></td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No alerts in this range.</div>{% endif %}
+ <h2 style="margin-top:14px">Camera uptime</h2><table><tbody>{% for c in k.camera_uptime %}<tr><td>{{ c.camera }}</td><td>{{ c.uptime_pct|pct }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="row eq" style="margin-top:16px">
+<div class="card"><h2>Hours on site</h2>{% if k.hours_on_site %}<table><tbody>{% for h in k.hours_on_site[:12] %}<tr><td><a href="{{ url_for('person_detail', pid=h.person_id) }}">{{ h.name }}</a></td><td>{{ h.hours }} h</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No data.</div>{% endif %}</div>
+<div class="card"><h2>Zone dwell &amp; unknown-people cameras</h2>{% for z in k.zone_dwell %}<div>{{ z.zone }}: avg {{ z.avg_seconds }} s over {{ z.visits }} visit(s)</div>{% else %}<div class="mut small">No zone visits yet.</div>{% endfor %}
+ <h2 style="margin-top:14px">Unknown people by camera</h2>{% for c in k.unknown_top_cameras %}<div>{{ c.camera }}: {{ c.sightings }}</div>{% else %}<div class="mut small">None.</div>{% endfor %}</div></div>
+<div class="card" style="margin-top:16px"><h2>Busiest hours (distinct people per hour)</h2>{% set mx = (k.busiest_hours|map('max')|max) or 1 %}
+<div class="tablewrap"><table style="font-size:.7rem"><thead><tr><th></th>{% for h in range(24) %}<th style="padding:2px 3px">{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}{% set row = k.busiest_hours[loop.index0] %}<tr><td><b>{{ d }}</b></td>{% for h in range(24) %}<td title="{{ row[h] }}" style="padding:0"><div style="height:18px;background:var(--acc);opacity:{{ 0.08 + 0.92*row[h]/mx if row[h] else 0.06 }}"></div></td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

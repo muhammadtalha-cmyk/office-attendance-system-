@@ -1,0 +1,7 @@
+{
+  "defaults": { "fps": 15, "width": 960, "tau": 25, "theta": 0.01, "hold": 2, "loop": false },
+  "cameras": [
+    { "id": "gate",   "src": "rtsp://user:pass@192.168.1.10:554/stream1" },
+    { "id": "gate_b", "src": "rtsp://user:pass@192.168.1.11:554/stream1", "theta": 0.008, "hold": 3 }
+  ]
+}

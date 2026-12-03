@@ -1,0 +1,21 @@
+# PostgreSQL for Motiongate.   docker compose up -d db
+# The default credentials below are for LOCAL use only (the port is bound to 127.0.0.1). Change them in .env for anything else.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-motiongate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-motiongate}
+      POSTGRES_DB: ${POSTGRES_DB:-motiongate}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - mg_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-motiongate} -d ${POSTGRES_DB:-motiongate}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  mg_pgdata:

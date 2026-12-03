@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from '_macros.html' import avatar with context %}{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="top"><div><h1>{{ s.name }}</h1><div class="sub">{% if cluster %}{{ cluster.member_count }} sighting(s) · expires {{ cluster.expires_at|dt }}{% endif %} · <a href="{{ url_for('unknowns') }}">back to unknown people</a></div></div></div>
+<div class="kpis"><div class="kpi"><span>Last seen</span><strong style="font-size:1.1rem">{{ last.camera_name if last and last.camera_name else 'never' }}</strong><small>{% if last %}{{ last.ts|ago }}{% endif %}</small></div></div>
+<div class="row eq" style="margin-top:16px"><div class="card"><h2>Faces</h2><div class="gallery">{% for e in embs %}<figure>{% if e.snapshot %}<img src="{{ media(e.snapshot) }}" alt="">{% endif %}<figcaption><span>{{ e.ts|dt('%H:%M') }}</span><span>{{ e.face_px or '' }}px</span></figcaption></figure>{% endfor %}</div></div>
+<div class="card"><h2>Trail</h2>{% if trail %}<div class="tablewrap"><table><thead><tr><th>Time</th><th>Camera</th><th>Source</th></tr></thead><tbody>{% for t in trail|reverse %}<tr><td>{{ t.ts|dt('%d %b %H:%M:%S') }}</td><td>{{ t.camera_name or '–' }}</td><td>{{ t.source }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No trail rows.</div>{% endif %}</div></div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{
+ "tree": "legacy",
+ "people": 200,
+ "photos_each": 3,
+ "n": 300,
+ "enrol_s": 1.09,
+ "cpu_s_recognition": 1.24,
+ "peak_rss_mb": 97.9,
+ "python": "3.12.3",
+ "machine": "x86_64 1 cpu",
+ "first_match": {
+  "p50_ms": 1.86,
+  "p95_ms": 2.3,
+  "mean_ms": 1.94
+ },
+ "already": {
+  "p50_ms": 1.73,
+  "p95_ms": 2.07,
+  "mean_ms": 1.77
+ },
+ "unknown": {
+  "p50_ms": 1.72,
+  "p95_ms": 2.34,
+  "mean_ms": 1.88
+ }
+}

@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Settings · {{ office.name }}</h1><div class="sub">Per-office rules. Recognition thresholds are shown with their defaults - change them only with a reason (they affect accuracy).</div></div></div>
+<form method="post" class="card">{{ csrf() }}
+{% if is_admin %}<h2>Organisation</h2><div class="grid">{% for k, d in gdefs.items() %}<div class="field"><label>{{ d[2] }}</label><input type="{{ 'number' if d[1].__name__ == 'int' else 'text' }}" name="{{ k }}" value="{{ gvals[k] }}"><div class="hint">{{ d[3] }}</div></div>{% endfor %}</div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0">{% endif %}
+<h2>Office rules</h2><div class="grid">{% for k, d in defs.items() %}<div class="field"><label>{{ d[2] }}</label><input type="text" name="{{ k }}" value="{{ vals[k] }}" {{ 'disabled' if not can_write }}><div class="hint">{{ d[3] }} <span class="mono">default {{ d[0] }}</span></div></div>{% endfor %}</div>
+{% if can_write %}<div style="margin-top:16px"><button class="btn primary">Save settings</button></div>{% endif %}</form>
+{% endblock %}

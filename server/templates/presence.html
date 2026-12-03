@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from '_macros.html' import avatar with context %}{% block title %}Who is where{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Who is where</h1><div class="sub">{{ total }} person(s) seen in {{ office.name }} within the last {{ window }} min (last-seen camera). Auto-refreshes.</div></div>
+<form method="get" class="actions"><select name="window" onchange="this.form.submit()" style="width:auto">{% for m in (10,30,60,120,480) %}<option value="{{ m }}" {{ 'selected' if m == window }}>last {{ m }} min</option>{% endfor %}</select></form></div>
+{% if lanes %}<div class="row eq">{% for cam, rows in lanes.items() %}<div class="card"><h2>{{ cam }} <span class="badge">{{ rows|length }}</span></h2>
+{% for r in rows %}<div class="who" style="margin:8px 0">{{ avatar(r.snapshot, r.name) }}<div><b><a href="{{ url_for('unknown_detail' if r.kind == 'unknown' else 'person_detail', pid=r.person_id) }}">{{ r.name }}</a></b><small class="mut">{{ r.ts|ago }} · {{ r.ts|dt('%H:%M:%S') }}</small></div></div>{% endfor %}</div>{% endfor %}</div>
+{% else %}<div class="card empty">Nobody seen recently.</div>{% endif %}
+{% endblock %}
+{% block scripts %}<script>setTimeout(()=>location.reload(), 10000);</script>{% endblock %}

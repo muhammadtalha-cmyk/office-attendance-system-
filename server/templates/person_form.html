@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}{{ 'Enrol person' if mode == 'add' else 'Edit person' }}{% endblock %}
+{% block content %}
+<div class="top"><div><h1>{{ 'Enrol a person' if mode == 'add' else 'Edit ' ~ s.name }}</h1><div class="sub">{{ 'Add 2-4 clear, front-facing photos for best accuracy.' if mode == 'add' else '' }}</div></div></div>
+<div class="card"><form method="post" {% if mode == 'add' %}enctype="multipart/form-data"{% endif %}>{{ csrf() }}
+<div class="grid">
+ <div class="field"><label>Name *</label><input type="text" name="name" value="{{ s.name or '' }}" required></div>
+ <div class="field"><label>Employee code</label><input type="text" name="employee_code" value="{{ s.employee_code or '' }}"></div>
+ <div class="field"><label>Kind</label><select name="kind"><option {{ 'selected' if s.kind != 'visitor' }}>employee</option><option {{ 'selected' if s.kind == 'visitor' }}>visitor</option></select></div>
+ <div class="field"><label>Department</label><input type="text" name="department" value="{{ s.department or '' }}" list="deps"><datalist id="deps">{% for d in deps %}<option value="{{ d }}">{% endfor %}</datalist></div>
+ <div class="field"><label>Email</label><input type="email" name="email" value="{{ s.email or '' }}"></div>
+ <div class="field"><label>Phone</label><input type="text" name="phone" value="{{ s.phone or '' }}"></div>
+</div>
+{% if mode == 'add' %}<div class="field" style="margin-top:16px"><label>Face photos *</label><input type="file" id="photos" name="photos" accept="image/*" multiple>
+ <div class="previews" id="previews"></div>
+ <div class="cam" style="margin-top:10px"><video id="camVideo" autoplay playsinline muted style="display:none"></video>
+ <div><button type="button" class="btn sm" id="camStart">Use webcam</button> <button type="button" class="btn sm primary" id="camSnap" style="display:none">Capture photo</button></div></div>
+ <label class="check" style="margin-top:10px"><input type="checkbox" name="force" value="1"> enrol anyway if the face looks like someone already enrolled</label></div>{% endif %}
+<div style="margin-top:18px" class="actions"><button class="btn primary">{{ 'Enrol' if mode == 'add' else 'Save' }}</button><a class="btn" href="{{ url_for('people') }}">Cancel</a></div>
+</form></div>
+{% endblock %}
+{% block scripts %}{% if mode == 'add' %}<script>initPhotoPicker();</script>{% endif %}{% endblock %}

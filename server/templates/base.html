@@ -1,0 +1,55 @@
+{% from '_macros.html' import csrf with context %}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Overview{% endblock %} · {{ cfg.org_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head><body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">M</span><span>{{ cfg.org_name }}<br><small style="font-weight:400;opacity:.65">Office presence</small></span></div>
+    {% if offices|length > 1 %}<form method="get" style="padding:0 14px 10px"><select name="office" onchange="this.form.submit()" style="width:100%">{% for o in offices %}<option value="{{ o.id }}" {{ 'selected' if office and o.id == office.id }}>{{ o.name }}</option>{% endfor %}</select></form>
+    {% elif office %}<div class="small" style="padding:0 18px 10px;opacity:.7">{{ office.name }} · {{ office.timezone }}</div>{% endif %}
+    {% set ep = request.endpoint or '' %}
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">▦ Overview</a>
+      <a href="{{ url_for('presence') }}" class="{{ 'on' if ep == 'presence' }}">⌖ Who is where</a>
+      <a href="{{ url_for('attendance') }}" class="{{ 'on' if ep == 'attendance' }}">✓ Attendance</a>
+      <a href="{{ url_for('weekly') }}" class="{{ 'on' if ep == 'weekly' }}">▤ Weekly view</a>
+      <a href="{{ url_for('reports_page') }}" class="{{ 'on' if ep == 'reports_page' }}">◔ Reports</a>
+      <a href="{{ url_for('kpis_page') }}" class="{{ 'on' if ep == 'kpis_page' }}">∿ KPIs</a>
+      <div class="sec">People</div>
+      <a href="{{ url_for('people') }}" class="{{ 'on' if ep in ('people','person_detail','person_edit') }}">☺ People</a>
+      {% if can_write %}<a href="{{ url_for('person_add') }}" class="{{ 'on' if ep == 'person_add' }}">＋ Enrol person</a>{% endif %}
+      <a href="{{ url_for('unknowns') }}" class="{{ 'on' if ep.startswith('unknown') }}">? Unknown people</a>
+      <a href="{{ url_for('review') }}" class="{{ 'on' if ep == 'review' }}">⚑ Review queue{% if review_count %}<span class="count">{{ review_count }}</span>{% endif %}</a>
+      <div class="sec">Cameras</div>
+      <a href="{{ url_for('cameras_page') }}" class="{{ 'on' if ep.startswith('camera') or ep.startswith('zone') }}">◉ Cameras</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'on' if ep == 'alerts' }}">⚠ Alerts{% if alert_count %}<span class="count">{{ alert_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('recordings') }}" class="{{ 'on' if ep == 'recordings' }}">▶ Recordings</a>
+      <div class="sec">Account</div>
+      <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">⚙ Settings</a>
+      <a href="{{ url_for('tokens') }}" class="{{ 'on' if ep == 'tokens' }}">⚷ API tokens</a>
+      {% if is_admin %}
+      <a href="{{ url_for('offices') }}" class="{{ 'on' if ep == 'offices' }}">⌂ Offices</a>
+      <a href="{{ url_for('users') }}" class="{{ 'on' if ep == 'users' }}">⚿ Users</a>
+      <a href="{{ url_for('audit') }}" class="{{ 'on' if ep == 'audit' }}">☰ Audit log</a>
+      {% endif %}
+    </nav>
+    <div class="me">
+      <b>{{ user.full_name or user.username }}</b>
+      <span class="mut small">{{ user.role|title }} · <a href="{{ url_for('password') }}">password</a></span>
+      <form method="post" action="{{ url_for('logout') }}" style="margin-top:8px">{{ csrf() }}<button class="btn sm" style="width:100%;justify-content:center">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+    <div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>
+    {% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<div id="lightbox"><img alt=""></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

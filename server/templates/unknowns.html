@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, avatar with context %}{% block title %}Unknown people{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Unknown people</h1><div class="sub">Faces that matched nobody, grouped into stable identities. They expire automatically; promote the ones that matter.</div></div></div>
+{% if rows %}<div class="reviewgrid">{% for u in rows %}<div class="rcard">
+ {% if u.best_snapshot %}<img class="snap" src="{{ media(u.best_snapshot) }}" alt="">{% endif %}
+ <div><b><a href="{{ url_for('unknown_detail', pid=u.id) }}">{{ u.name }}</a></b><div class="small mut">{{ u.member_count }} sighting(s) · last {{ u.last_seen|ago }}{% if u.last_camera %} on {{ u.last_camera }}{% endif %}<br>first {{ u.first_seen|dt }} · expires {{ u.expires_at|dt }}</div></div>
+ {% if can_write %}
+ <form method="post" action="{{ url_for('unknown_promote', pid=u.id) }}" style="display:grid;gap:6px">{{ csrf() }}
+  <input type="text" name="name" placeholder="Name (new person)"><input type="text" name="employee_code" placeholder="Employee code (optional)">
+  <select name="kind"><option>employee</option><option>visitor</option></select><button class="btn primary sm">Promote to new person</button></form>
+ <form method="post" action="{{ url_for('unknown_promote', pid=u.id) }}" style="display:grid;gap:6px">{{ csrf() }}
+  <select name="target_person_id" required><option value="">…or add to existing person</option>{% for p in people_list %}<option value="{{ p.id }}">{{ p.name }} {{ p.employee_code or '' }}</option>{% endfor %}</select><button class="btn sm">Add to existing</button></form>
+ {% if rows|length > 1 %}<form method="post" action="{{ url_for('unknown_merge', pid=u.id) }}" style="display:grid;gap:6px">{{ csrf() }}
+  <select name="into" required><option value="">Merge into another unknown…</option>{% for o in rows if o.id != u.id %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select><button class="btn sm">Merge</button></form>{% endif %}
+ <form method="post" action="{{ url_for('unknown_delete', pid=u.id) }}" data-confirm="Delete this unknown person?">{{ csrf() }}<button class="btn sm danger" style="width:100%;justify-content:center">Delete</button></form>
+ {% endif %}</div>{% endfor %}</div>
+{% else %}<div class="card empty">No unknown people at the moment.</div>{% endif %}
+{% endblock %}

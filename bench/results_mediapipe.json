@@ -1,0 +1,12 @@
+{
+ "frames": 150,
+ "wall_s": 8.84,
+ "frames_per_s": 17.0,
+ "latency_p50_ms": 54.5,
+ "latency_p95_ms": 69.9,
+ "service_cpu_s": 6.55,
+ "service_cpu_pct_of_one_core": 74.1,
+ "service_peak_rss_mb": 285.1,
+ "persons_found": 150,
+ "faces_found": 140
+}

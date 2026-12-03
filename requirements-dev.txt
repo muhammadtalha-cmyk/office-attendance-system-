@@ -1,0 +1,2 @@
+# Only for benchmarks (bench/*.py). The tests use the standard library's unittest.
+psutil

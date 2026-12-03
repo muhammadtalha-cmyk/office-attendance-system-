@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, avatar, delete_btn with context %}{% block title %}{{ cam.name }}{% endblock %}
+{% block content %}
+<div class="top"><div><h1>{{ cam.name }}</h1><div class="sub"><span class="mono">{{ cam.code }}</span> · {{ cam.role }} · <span class="badge {{ {'online':'ok','offline':'bad','reconnecting':'warn'}.get(cam.status,'') }}">{{ cam.status }}</span> · {{ ('%.1f fps' % cam.fps_actual) if cam.fps_actual else 'no fps yet' }} · last frame {{ cam.last_frame_at|ago }}</div></div>
+<div class="actions"><a class="btn" href="{{ url_for('zone_editor', cid=cam.id) }}">Zones</a><a class="btn" href="{{ url_for('recordings', camera=cam.id) }}">Recordings</a>{% if can_write %}{{ delete_btn(url_for('camera_delete', cid=cam.id), 'Delete', 'Delete this camera and its zones?') }}{% endif %}</div></div>
+<div class="row eq"><div class="card"><h2>Live snapshot</h2>{% if has_snap %}<img id="snap" src="{{ url_for('camera_snapshot', cid=cam.id) }}" style="width:100%;border-radius:10px" alt="">{% else %}<div class="empty">No snapshot yet - the pipeline writes one every few seconds once the camera is online.</div>{% endif %}
+ <p class="mut small">Recording buffer: {% if buf %}{{ buf.count }} segment(s), {{ buf['from'][:19] }} → {{ buf.to[:19] }} UTC{% else %}empty{% endif %}</p></div>
+<div class="card"><h2>Settings</h2><form method="post" action="{{ url_for('camera_edit', cid=cam.id) }}">{{ csrf() }}<div class="grid">
+<div class="field"><label>Name</label><input type="text" name="name" value="{{ cam.name }}"></div>
+<div class="field"><label>Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if r == cam.role }}>{{ r }}</option>{% endfor %}</select></div>
+<div class="field" style="grid-column:1/-1"><label>Source (leave empty to keep)</label><input type="text" name="src" placeholder="{{ cam.src_masked }}"></div>
+<div class="field"><label>FPS</label><input type="number" name="fps" value="{{ cam.fps }}"></div><div class="field"><label>Width</label><input type="number" name="width" value="{{ cam.width }}"></div>
+{% for k, lab in [('tau','Motion tau'),('theta','Motion theta'),('hold','Hold (s)')] %}<div class="field"><label>{{ lab }}</label><input type="text" name="m_{{ k }}" value="{{ (cam.motion or {}).get(k, '') }}" placeholder="default"></div>{% endfor %}</div>
+<div class="actions" style="margin:12px 0"><label class="check"><input type="checkbox" name="enabled" {{ 'checked' if cam.enabled }}> enabled</label><label class="check"><input type="checkbox" name="record_enabled" {{ 'checked' if cam.record_enabled }}> record</label><label class="check"><input type="checkbox" name="loop_file" {{ 'checked' if cam.loop_file }}> loop file</label></div>
+<div class="actions">{% if can_write %}<button class="btn primary">Save</button>{% endif %}<button type="button" class="btn" onclick="testConn('', {{ cam.id }})">Test connection</button><span id="testres" class="small"></span></div></form></div></div>
+<div class="card" style="margin-top:16px"><h2>Last people seen here</h2>{% if recent %}<div class="tablewrap"><table><tbody>{% for r in recent %}<tr><td>{{ r.ts|dt('%H:%M:%S') }}</td><td><div class="who">{{ avatar(r.snapshot, r.name) }}<b><a href="{{ url_for('unknown_detail' if r.kind == 'unknown' else 'person_detail', pid=r.person_id) }}">{{ r.name }}</a></b></div></td><td>{{ r.source }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">Nobody yet.</div>{% endif %}</div>
+{% endblock %}
+{% block scripts %}<script>
+async function testConn(src, camId){ const o=document.getElementById('testres'); o.textContent='testing…'; const fd=new FormData(); if(camId) fd.append('camera_id',camId);
+ const r=await fetch('{{ url_for("camera_test") }}',{method:'POST',body:fd,headers:{'X-CSRF-Token':'{{ csrf_token() }}'}}); const d=await r.json();
+ o.textContent = d.ok ? '✓ frame received in '+d.ms+' ms' : '✗ '+(d.error||'failed'); o.style.color = d.ok?'var(--ok)':'var(--bad)'; }
+const s=document.getElementById('snap'); if(s) setInterval(()=>{ s.src='{{ url_for("camera_snapshot", cid=cam.id) }}?t='+Date.now(); }, 5000);
+</script>{% endblock %}

@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Error{% endblock %}
+{% block content %}<div class="card empty"><h1>{{ code }}</h1><p>{{ msg or ('Page not found.' if code == 404 else 'You do not have access to this page.' if code == 403 else 'Something is wrong with that request.') }}</p>
+<a class="btn" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>{% endblock %}

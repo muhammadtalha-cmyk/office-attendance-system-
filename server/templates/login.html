@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · {{ cfg.org_name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="loginwrap"><div class="card loginbox">
+  <div class="logo">A</div>
+  <h1>{{ cfg.org_name }}</h1><p class="mut" style="margin:4px 0 18px">Sign in to the attendance dashboard</p>
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endwith %}
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field" style="margin-bottom:12px"><label>Username</label><input type="text" name="username" autofocus autocomplete="username" required></div>
+    <div class="field" style="margin-bottom:16px"><label>Password</label><input type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn primary" style="width:100%;justify-content:center">Sign in</button>
+  </form>
+</div></div></body></html>

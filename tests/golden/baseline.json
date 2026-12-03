@@ -1,0 +1,834 @@
+{
+ "attendance": [
+  {
+   "day": "2026-03-02",
+   "face_px": 240,
+   "first": "08:50:00",
+   "has_snapshot": true,
+   "last": "09:00:20",
+   "method": "auto",
+   "name": "Alice",
+   "similarity": 1.0,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-02",
+   "face_px": 120,
+   "first": "08:55:10",
+   "has_snapshot": true,
+   "last": "08:55:10",
+   "method": "auto",
+   "name": "Bilal",
+   "similarity": 0.4226,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-02",
+   "face_px": 120,
+   "first": "08:57:05",
+   "has_snapshot": true,
+   "last": "08:57:05",
+   "method": "auto",
+   "name": "Dina",
+   "similarity": 0.766,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-02",
+   "face_px": 120,
+   "first": "08:59:30",
+   "has_snapshot": true,
+   "last": "08:59:30",
+   "method": "auto",
+   "name": "Hamza",
+   "similarity": 0.4226,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-02",
+   "face_px": 120,
+   "first": "09:15:00",
+   "has_snapshot": true,
+   "last": "09:15:00",
+   "method": "auto",
+   "name": "Gul",
+   "similarity": 1.0,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-02",
+   "face_px": 120,
+   "first": "09:15:01",
+   "has_snapshot": true,
+   "last": "09:15:01",
+   "method": "auto",
+   "name": "Iman",
+   "similarity": 1.0,
+   "status": "late"
+  },
+  {
+   "day": "2026-03-03",
+   "face_px": 120,
+   "first": "08:55:00",
+   "has_snapshot": true,
+   "last": "08:55:00",
+   "method": "auto",
+   "name": "Alice",
+   "similarity": 1.0,
+   "status": "present"
+  },
+  {
+   "day": "2026-03-03",
+   "face_px": 120,
+   "first": "09:30:00",
+   "has_snapshot": true,
+   "last": "09:30:00",
+   "method": "auto",
+   "name": "Dina",
+   "similarity": 1.0,
+   "status": "late"
+  }
+ ],
+ "enrol": [
+  {
+   "label": "A 2 photos",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "a1.png",
+     "msg_kind": "ok",
+     "ok": true
+    },
+    {
+     "dup_sim": null,
+     "file": "a2.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "B",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "b.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "D",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "d.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "E",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "e.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "F",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "f.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "G",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "g.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "H",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "h.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "I",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "i.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "P",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "p.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "twin refused (dup face)",
+   "results": [
+    {
+     "dup_sim": 1.0,
+     "file": "t.png",
+     "msg_kind": "dup",
+     "ok": false
+    }
+   ]
+  },
+  {
+   "label": "twin forced",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "t.png",
+     "msg_kind": "ok",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "label": "no face",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "w.png",
+     "msg_kind": "noface",
+     "ok": false
+    }
+   ]
+  },
+  {
+   "label": "two faces in photo",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "m.png",
+     "msg_kind": "multi",
+     "ok": false
+    }
+   ]
+  },
+  {
+   "label": "unclear face (det .55)",
+   "results": [
+    {
+     "dup_sim": null,
+     "file": "u.png",
+     "msg_kind": "unclear",
+     "ok": false
+    }
+   ]
+  }
+ ],
+ "recognitions": [
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "ts": "2026-03-02 08:50:00"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": false,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "ts": "2026-03-02 08:50:05"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "ts": "2026-03-02 08:51:10"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 240,
+   "has_crop": true,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "upgraded",
+   "ts": "2026-03-02 08:51:20"
+  },
+  {
+   "candidate": "Bilal",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.4226,
+   "status": "review",
+   "ts": "2026-03-02 08:55:00"
+  },
+  {
+   "candidate": "Bilal",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Bilal",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.4226,
+   "status": "match",
+   "ts": "2026-03-02 08:55:10"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.0,
+   "status": "unknown",
+   "ts": "2026-03-02 08:56:00"
+  },
+  {
+   "candidate": "Dina",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.6947,
+   "similarity": 0.7193,
+   "status": "unknown",
+   "ts": "2026-03-02 08:57:00"
+  },
+  {
+   "candidate": "Dina",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Dina",
+   "resolved": true,
+   "second": 0.6428,
+   "similarity": 0.766,
+   "status": "match",
+   "ts": "2026-03-02 08:57:05"
+  },
+  {
+   "candidate": "Esra",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.6947,
+   "similarity": 0.7193,
+   "status": "unknown",
+   "ts": "2026-03-02 08:57:10"
+  },
+  {
+   "candidate": "Farid",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.3584,
+   "status": "review",
+   "ts": "2026-03-02 08:58:00"
+  },
+  {
+   "candidate": "Farid",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.342,
+   "status": "unknown",
+   "ts": "2026-03-02 08:58:05"
+  },
+  {
+   "candidate": "Hamza",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.4226,
+   "status": "review",
+   "ts": "2026-03-02 08:59:00"
+  },
+  {
+   "candidate": "Hamza",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.4226,
+   "status": "review",
+   "ts": "2026-03-02 08:59:25"
+  },
+  {
+   "candidate": "Hamza",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Hamza",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.4226,
+   "status": "match",
+   "ts": "2026-03-02 08:59:30"
+  },
+  {
+   "candidate": null,
+   "det": 0.3,
+   "face_px": 120,
+   "has_crop": false,
+   "name": null,
+   "resolved": true,
+   "second": null,
+   "similarity": null,
+   "status": "low_quality",
+   "ts": "2026-03-02 09:00:00"
+  },
+  {
+   "candidate": null,
+   "det": 0.9,
+   "face_px": 18,
+   "has_crop": false,
+   "name": null,
+   "resolved": true,
+   "second": null,
+   "similarity": null,
+   "status": "low_quality",
+   "ts": "2026-03-02 09:00:05"
+  },
+  {
+   "candidate": null,
+   "det": null,
+   "face_px": null,
+   "has_crop": false,
+   "name": null,
+   "resolved": true,
+   "second": null,
+   "similarity": null,
+   "status": "no_face",
+   "ts": "2026-03-02 09:00:10"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "ts": "2026-03-02 09:00:20"
+  },
+  {
+   "candidate": "Gul",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Gul",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "ts": "2026-03-02 09:15:00"
+  },
+  {
+   "candidate": "Iman",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Iman",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "ts": "2026-03-02 09:15:01"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.0,
+   "status": "unknown",
+   "ts": "2026-03-02 09:20:00"
+  },
+  {
+   "candidate": "Alice",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "ts": "2026-03-03 08:55:00"
+  },
+  {
+   "candidate": "Dina",
+   "det": 0.9,
+   "face_px": 120,
+   "has_crop": true,
+   "name": "Dina",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "ts": "2026-03-03 09:30:00"
+  }
+ ],
+ "steps": [
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "A strong -> match",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "t": "2026-03-02 08:50:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "A again +5s -> already, no new crop",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "t": "2026-03-02 08:50:05"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "A again +70s -> already, new crop",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "t": "2026-03-02 08:51:10"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 240,
+   "label": "A larger face -> upgraded",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "upgraded",
+   "t": "2026-03-02 08:51:20"
+  },
+  {
+   "closest": "Bilal",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "B weak 65deg -> review",
+   "name": "Bilal",
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.423,
+   "status": "review",
+   "t": "2026-03-02 08:55:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "B weak again within window -> confirmed",
+   "name": "Bilal",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.423,
+   "status": "match",
+   "t": "2026-03-02 08:55:10"
+  },
+  {
+   "closest": "Alice",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "stranger -> unknown",
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.0,
+   "status": "unknown",
+   "t": "2026-03-02 08:56:00"
+  },
+  {
+   "closest": "Dina",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "D/E 44deg -> margin -> unknown",
+   "name": null,
+   "resolved": false,
+   "second": 0.695,
+   "similarity": 0.719,
+   "status": "unknown",
+   "t": "2026-03-02 08:57:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "D/E 40deg -> match D",
+   "name": "Dina",
+   "resolved": true,
+   "second": 0.643,
+   "similarity": 0.766,
+   "status": "match",
+   "t": "2026-03-02 08:57:05"
+  },
+  {
+   "closest": "Esra",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "E/D 46deg -> margin -> unknown",
+   "name": null,
+   "resolved": false,
+   "second": 0.695,
+   "similarity": 0.719,
+   "status": "unknown",
+   "t": "2026-03-02 08:57:10"
+  },
+  {
+   "closest": "Farid",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "F 69deg (cos .358) -> review",
+   "name": "Farid",
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.358,
+   "status": "review",
+   "t": "2026-03-02 08:58:00"
+  },
+  {
+   "closest": "Farid",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "F 70deg (cos .342) -> unknown",
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.342,
+   "status": "unknown",
+   "t": "2026-03-02 08:58:05"
+  },
+  {
+   "closest": "Hamza",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "H weak #1",
+   "name": "Hamza",
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.423,
+   "status": "review",
+   "t": "2026-03-02 08:59:00"
+  },
+  {
+   "closest": "Hamza",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "H weak #2 after window (25s) -> review again",
+   "name": "Hamza",
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.423,
+   "status": "review",
+   "t": "2026-03-02 08:59:25"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "H weak #3 within window -> confirmed",
+   "name": "Hamza",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 0.423,
+   "status": "match",
+   "t": "2026-03-02 08:59:30"
+  },
+  {
+   "closest": null,
+   "det_score": 0.3,
+   "face_px": 120,
+   "label": "det .30 -> low_quality",
+   "name": null,
+   "resolved": false,
+   "second": null,
+   "similarity": null,
+   "status": "low_quality",
+   "t": "2026-03-02 09:00:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 18,
+   "label": "tiny face -> low_quality",
+   "name": null,
+   "resolved": false,
+   "second": null,
+   "similarity": null,
+   "status": "low_quality",
+   "t": "2026-03-02 09:00:05"
+  },
+  {
+   "closest": null,
+   "det_score": null,
+   "face_px": null,
+   "label": "white -> no_face",
+   "name": null,
+   "resolved": false,
+   "second": null,
+   "similarity": null,
+   "status": "no_face",
+   "t": "2026-03-02 09:00:10"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "two faces in crop -> centre face (Alice)",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "already",
+   "t": "2026-03-02 09:00:20"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "G at 09:15:00 exactly -> present",
+   "name": "Gul",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "t": "2026-03-02 09:15:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "I at 09:15:01 -> late",
+   "name": "Iman",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "t": "2026-03-02 09:15:01"
+  },
+  {
+   "closest": "Alice",
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "deactivated person -> unknown",
+   "name": null,
+   "resolved": false,
+   "second": 0.0,
+   "similarity": 0.0,
+   "status": "unknown",
+   "t": "2026-03-02 09:20:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "A next day -> match",
+   "name": "Alice",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "t": "2026-03-03 08:55:00"
+  },
+  {
+   "closest": null,
+   "det_score": 0.9,
+   "face_px": 120,
+   "label": "camera 'lobby' (unseen code) still works",
+   "name": "Dina",
+   "resolved": true,
+   "second": 0.0,
+   "similarity": 1.0,
+   "status": "match",
+   "t": "2026-03-03 09:30:00"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Review queue</h1><div class="sub">Faces the cameras saw but could not confidently match. Last 3 days.</div></div>
+{% if rows and can_write %}<form method="post" action="{{ url_for('review_dismiss_all') }}" data-confirm="Dismiss everything in the queue?">{{ csrf() }}<button class="btn danger">Dismiss all</button></form>{% endif %}</div>
+
+{% if rows %}<div class="reviewgrid">{% for r in rows %}<div class="rcard">
+  <img class="snap" src="{{ media(r.crop_path) }}" alt="snapshot">
+  <div><span class="badge {{ 'warn' if r.status == 'review' else '' }}">{{ 'Possible match – needs 2nd sighting' if r.status == 'review' else 'Unknown face' }}</span>
+  <div class="small mut" style="margin-top:6px">{{ r.ts|dt }} · camera {{ r.cam }}{% if r.similarity is not none %} · best similarity {{ '%.0f%%' % (r.similarity * 100) }}{% endif %}</div>
+  {% if r.cand_name %}<div class="small">Closest: <b>{{ r.cand_name }}</b> ({{ r.cand_code or '–' }})</div>{% endif %}</div>
+  {% if can_write %}<form method="post" action="{{ url_for('review_assign', rid=r.id) }}" style="display:grid;gap:8px">{{ csrf() }}
+    <select name="person_id" required><option value="">Assign to…</option>{% for p in people_list %}<option value="{{ p.id }}" {{ 'selected' if p.id == r.candidate_id }}>{{ p.employee_code or '' }} {{ p.name }}</option>{% endfor %}</select>
+    <label class="check small"><input type="checkbox" name="add_gallery" value="1" checked> also add this snapshot to their face gallery</label>
+    <button class="btn primary sm">Mark present</button></form>{% endif %}
+  {% if can_write %}<form method="post" action="{{ url_for('review_dismiss', rid=r.id) }}">{{ csrf() }}<button class="btn sm" style="width:100%;justify-content:center">Dismiss</button></form>{% endif %}
+</div>{% endfor %}</div>
+{% else %}<div class="card empty">Nothing to review. 🎉</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Live camera{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Live gate camera</h1><div class="sub">Engineer view from the gate pipeline: motion gate, people/face boxes and every best shot sent for recognition.</div></div>
+<div class="actions"><span id="pipe" class="badge"><span class="dot"></span>checking…</span><a id="pop" class="btn" target="_blank" href="#">Open in new tab</a></div></div>
+<iframe id="mon" class="monitor" title="gate monitor"></iframe>
+<p class="mut small">If this stays blank, the gate pipeline is not running (start it with <span class="mono">python run.py --src …</span>) or port {{ gate_port }} is blocked.</p>
+{% endblock %}
+{% block scripts %}<script>
+const u = location.protocol + '//' + location.hostname + ':{{ gate_port }}/';
+document.getElementById('mon').src = u; document.getElementById('pop').href = u; startLive(true);
+</script>{% endblock %}

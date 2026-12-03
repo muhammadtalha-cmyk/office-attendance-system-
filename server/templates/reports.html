@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import filterbar with context %}{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Reports</h1><div class="sub">{{ d1 }} → {{ d2 }} · {{ office.name }}</div></div>
+<div class="actions"><a class="btn" href="{{ url_for('reports_csv', **{'from': d1, 'to': d2, 'q': f.q, 'department': f.department}) }}">⬇ CSV</a></div></div>
+<div class="card"><form class="filters" method="get"><div><label>From</label><input type="date" name="from" value="{{ d1 }}"></div><div><label>To</label><input type="date" name="to" value="{{ d2 }}"></div>
+<div><label>Search</label><input type="search" name="q" value="{{ f.q }}"></div><div><label>Department</label><select name="department"><option value="">All</option>{% for v in deps %}<option {{ 'selected' if v == f.department }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="btns"><button class="btn primary">Apply</button></div></form>
+{% if rows %}<div class="tablewrap"><table><thead><tr><th>Person</th><th>Working days</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b><a href="{{ url_for('person_detail', pid=r.person.id) }}">{{ r.person.name }}</a></b> <small class="mono">{{ r.person.employee_code or '' }}</small></td><td>{{ r.due }}</td><td>{{ r.present }}</td><td>{{ r.late }}</td><td>{{ r.absent }}</td>
+<td><div style="display:flex;gap:8px;align-items:center"><div class="pbar" style="flex:1"><i style="width:{{ r.pct or 0 }}%"></i></div>{{ r.pct|pct }}</div></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No people.</div>{% endif %}</div>
+{% endblock %}

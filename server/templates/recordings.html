@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}Recordings{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Recordings</h1><div class="sub">Rolling buffer: the last {{ buffer_s }} s per camera, in {{ seg_s }}-second segments (times are {{ office.timezone }}). Event clips are copied out so they outlive the buffer.</div></div></div>
+<div class="card"><form class="filters" method="get"><div><label>Camera</label><select name="camera" onchange="this.form.submit()">{% for c in cams %}<option value="{{ c.id }}" {{ 'selected' if c.id == cid }}>{{ c.name }}</option>{% endfor %}</select></div></form>
+{% if cid %}<p class="mut small">{% if buf %}Available: {{ buf['from'][:19] }} → {{ buf.to[:19] }} UTC · {{ buf.count }} segment(s){% else %}The buffer is empty (recording off, camera offline, or nothing written yet).{% endif %}</p>
+<div class="actions"><input type="datetime-local" id="at" step="1" style="width:auto"><button class="btn primary" id="go">Play from here</button><button class="btn" id="live">Latest</button></div>
+<video id="vid" controls style="width:100%;max-width:820px;margin-top:12px;border-radius:10px;background:#000;display:none"></video><div id="info" class="small mut" style="margin-top:6px"></div>
+{% if can_write %}<form method="post" action="{{ url_for('clip_create', cid=cid) }}" class="actions" style="margin-top:14px">{{ csrf() }}<input type="hidden" name="at" id="clipat"><input type="number" name="pre" value="10" style="width:80px"> s before · <input type="number" name="post" value="10" style="width:80px"> s after <button class="btn">Save event clip</button></form>{% endif %}{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>Saved clips</h2>{% if saved %}<div class="tablewrap"><table><thead><tr><th>Camera</th><th>Window (UTC)</th><th>Reason</th><th>Status</th><th>Expires</th><th></th></tr></thead><tbody>
+{% for v in saved %}<tr><td>{{ v.camera_name }}</td><td>{{ v.start_ts.strftime('%d %b %H:%M:%S') }} → {{ v.end_ts.strftime('%H:%M:%S') }}</td><td>{{ v.reason }}</td><td><span class="badge {{ {'ready':'ok','failed':'bad'}.get(v.status,'warn') }}">{{ v.status }}</span>{% if v.error %}<br><small class="mut">{{ v.error }}</small>{% endif %}</td><td>{{ v.expires_at|dt('%d %b %H:%M') if v.expires_at else '–' }}</td>
+<td>{% if v.status == 'ready' %}<a class="btn sm" target="_blank" href="{{ url_for('clip_stream', clip_id=v.id) }}">▶ Play</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">None yet.</div>{% endif %}</div>
+{% endblock %}
+{% block scripts %}{% if cid %}<script>
+const vid=document.getElementById('vid'), info=document.getElementById('info'), at=document.getElementById('at'); let segs=[], i=0;
+const pad=n=>String(n).padStart(2,'0');
+function setNow(minus){const d=new Date(Date.now()-minus*1000);at.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;}
+async function play(){ document.getElementById('clipat').value=at.value;
+  const r=await fetch(`/api/cameras/{{ cid }}/playlist?span=120&at=`+encodeURIComponent(at.value)); const d=await r.json(); segs=d.segments; i=0;
+  if(!segs.length){info.textContent='No footage covers that time (outside the buffer).';vid.style.display='none';return;}
+  vid.style.display='block'; next(); }
+function next(){ if(i>=segs.length)return; const s=segs[i++]; vid.src=s.url; info.textContent='Segment '+s.start.slice(0,19)+' UTC'; vid.play().catch(()=>{}); }
+vid.onended=next; document.getElementById('go').onclick=play; document.getElementById('live').onclick=()=>{setNow(90);play();}; setNow(90); at.onchange=()=>{document.getElementById('clipat').value=at.value;};
+</script>{% endif %}{% endblock %}

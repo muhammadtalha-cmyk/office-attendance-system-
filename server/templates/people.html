@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, avatar, badge, filterbar with context %}{% block title %}People{% endblock %}
+{% block content %}
+<div class="top"><div><h1>People</h1><div class="sub">{{ total }} in {{ office.name }}</div></div>
+<div class="actions">{% if can_write %}<a class="btn primary" href="{{ url_for('person_add') }}">＋ Enrol person</a>{% endif %}</div></div>
+<div class="card">
+<form class="filters" method="get"><div><label>Search</label><input type="search" name="q" value="{{ f.q }}" placeholder="Name or code"></div>
+ <div><label>Department</label><select name="department"><option value="">All</option>{% for v in deps %}<option {{ 'selected' if v == f.department }}>{{ v }}</option>{% endfor %}</select></div>
+ <div><label>Kind</label><select name="kind"><option value="">All</option><option {{ 'selected' if f.kind=='employee' }}>employee</option><option {{ 'selected' if f.kind=='visitor' }}>visitor</option></select></div>
+ <div><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive" {{ 'selected' if f.status=='inactive' }}>Deactivated</option><option value="all" {{ 'selected' if f.status=='all' }}>All</option></select></div>
+ <div class="btns"><button class="btn primary">Apply</button><a class="btn" href="{{ url_for('people') }}">Reset</a></div></form>
+{% if rows %}<div class="tablewrap"><table><thead><tr><th>Person</th><th>Kind</th><th>Department</th><th>Photos</th><th>Today</th></tr></thead><tbody>
+{% for s in rows %}<tr><td><div class="who">{{ avatar(s.ref_photo, s.name) }}<div><b><a href="{{ url_for('person_detail', pid=s.id) }}">{{ s.name }}</a></b><small class="mono">{{ s.employee_code or '' }}</small></div></div></td>
+<td>{{ s.kind }}</td><td>{{ s.department or '–' }}</td><td>{{ s.n_photos }}</td><td>{% if s.today %}{{ badge(s.today) }}{% elif not s.active %}<span class="badge">deactivated</span>{% else %}–{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pages > 1 %}<div class="pager">{% if page > 1 %}<a class="btn sm" href="{{ url_for('people', page=page-1, q=f.q, department=f.department, kind=f.kind, status=f.status) }}">←</a>{% endif %}<span class="mut small">page {{ page }} / {{ pages }}</span>{% if page < pages %}<a class="btn sm" href="{{ url_for('people', page=page+1, q=f.q, department=f.department, kind=f.kind, status=f.status) }}">→</a>{% endif %}</div>{% endif %}
+{% else %}<div class="empty">Nobody found.</div>{% endif %}
+</div>
+{% endblock %}

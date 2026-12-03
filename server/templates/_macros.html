@@ -1,0 +1,26 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro avatar(path, name='?', lg=False) -%}
+{% if path %}<img class="avatar{{ ' lg' if lg }}" src="{{ media(path) }}" alt="{{ name }}" loading="lazy">{% else %}<span class="avatar{{ ' lg' if lg }} none">{{ (name or '?')[:1]|upper }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro badge(status) -%}
+<span class="badge {{ status }}">{{ {'present':'Present','late':'Late','absent':'Absent','leave':'On leave'}.get(status, status|title) }}</span>
+{%- endmacro %}
+
+{% macro method_badge(m) -%}
+<span class="badge {{ 'info' if m == 'auto' else 'warn' }}">{{ {'auto':'Camera','manual':'Manual','review':'Reviewed'}.get(m, m) }}</span>
+{%- endmacro %}
+
+{% macro filterbar(f, deps, action, hidden={}, show_q=True) %}
+<form class="filters" method="get" action="{{ action }}">
+  {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  {% if show_q %}<div><label>Search</label><input type="search" name="q" value="{{ f.q }}" placeholder="Name or code"></div>{% endif %}
+  <div><label>Department</label><select name="department"><option value="">All</option>{% for v in deps %}<option {{ 'selected' if v == f.department }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="btns"><button class="btn primary">Apply</button><a class="btn" href="{{ action }}">Reset</a></div>
+</form>
+{% endmacro %}
+
+{% macro delete_btn(action, label, confirm_text, back='') %}
+<form class="inline" method="post" action="{{ action }}" data-confirm="{{ confirm_text }}">{{ csrf() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}<button class="btn sm danger">{{ label }}</button></form>
+{% endmacro %}

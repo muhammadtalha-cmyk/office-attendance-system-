@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Audit log</h1><div class="sub">Every create / update / delete and every manual attendance change.</div></div></div>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="mono small">{{ r.ts|dt('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.username }}</td><td>{{ r.action }}</td><td class="small">{{ r.detail }}</td></tr>{% endfor %}</tbody></table></div>
+{% if pages > 1 %}<div class="pager">{% if page > 1 %}<a class="btn sm" href="?page={{ page-1 }}">←</a>{% endif %}<span class="mut small">page {{ page }} / {{ pages }}</span>{% if page < pages %}<a class="btn sm" href="?page={{ page+1 }}">→</a>{% endif %}</div>{% endif %}</div>
+{% endblock %}

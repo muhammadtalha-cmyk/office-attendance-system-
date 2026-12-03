@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, avatar, badge, method_badge, delete_btn with context %}{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="top"><div class="who">{{ avatar(photos[0].path if photos else None, s.name, True) }}<div><h1>{{ s.name }}</h1>
+<div class="sub"><span class="mono">{{ s.employee_code or '–' }}</span> · {{ s.kind }} · {{ s.department or 'no department' }}{% if home %} · home office {{ home.name }}{% endif %}{% if not s.active %} · <span class="badge">deactivated</span>{% endif %}</div></div></div>
+{% if can_write %}<div class="actions"><a class="btn" href="{{ url_for('person_edit', pid=s.id) }}">Edit</a>
+<form class="inline" method="post" action="{{ url_for('person_toggle', pid=s.id) }}">{{ csrf() }}<button class="btn">{{ 'Deactivate' if s.active else 'Re-activate' }}</button></form>
+{{ delete_btn(url_for('person_delete', pid=s.id), 'Delete', 'Delete this person and ALL their records?') }}</div>{% endif %}</div>
+<div class="kpis">
+ <div class="kpi"><span>Last seen</span><strong style="font-size:1.1rem">{% if last %}{{ last.camera_name or 'camera' }}{% else %}never{% endif %}</strong><small>{% if last %}{{ last.ts|ago }} · {{ last.ts|dt }}{% endif %}</small></div>
+ <div class="kpi ok"><span>Present (30 d)</span><strong>{{ stats.present + stats.late }}</strong><small> {{ stats.late }} late</small></div>
+ <div class="kpi bad"><span>Absent (30 d)</span><strong>{{ stats.absent }}</strong></div>
+ <div class="kpi"><span>Attendance</span><strong>{{ stats.pct|pct }}</strong><small> of {{ stats.due }} working days</small></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="top" style="margin-bottom:10px"><h2 style="margin:0">Trail · {{ trail_day.strftime('%A %d %B') }}</h2>
+<div class="actions"><a class="btn sm" href="?day={{ prev }}">←</a><a class="btn sm" href="?day={{ nxt }}">→</a></div></div>
+{% if trail %}
+{% set lanes = {} %}{% for t in trail %}{% set _ = lanes.setdefault(t.camera_name or 'unknown camera', []).append(t) %}{% endfor %}
+{% for cam, items in lanes.items() %}<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:130px" class="small"><b>{{ cam }}</b></div>
+ <div style="position:relative;flex:1;height:22px;background:var(--line);border-radius:6px">{% for t in items %}<i title="{{ t.ts|dt('%H:%M:%S') }} · {{ t.source }}" style="position:absolute;left:{{ t.ts|dayfrac }}%;top:3px;width:5px;height:16px;border-radius:3px;background:{{ 'var(--acc)' if t.source == 'recognition' else 'var(--mut)' }}"></i>{% endfor %}</div></div>{% endfor %}
+<div class="mut small" style="margin:4px 0 12px 140px">00:00 ──────────────────────────── 24:00 (office time) · teal = face-confirmed, grey = track heartbeat · gaps between cameras are not tracked</div>
+<div class="tablewrap"><table><thead><tr><th>Time</th><th>Camera</th><th>Source</th><th>Match</th><th>Snapshot</th></tr></thead><tbody>
+{% for t in trail|reverse %}<tr><td>{{ t.ts|dt('%H:%M:%S') }}</td><td>{{ t.camera_name or '–' }}</td><td>{{ t.source }}</td><td>{{ ('%.0f%%' % (t.similarity*100)) if t.similarity else '–' }}</td><td>{% if t.snapshot %}{{ avatar(t.snapshot, '?') }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No sightings on this day.</div>{% endif %}</div>
+<div class="row eq" style="margin-top:16px">
+<div class="card"><h2>Face photos ({{ photos|length }})</h2><div class="gallery">{% for p in photos %}<figure><img src="{{ media(p.path) }}" alt=""><figcaption><span>{{ ('%.2f' % p.det_score) if p.det_score else '' }}</span>{% if can_write and photos|length > 1 %}<form class="inline" method="post" action="{{ url_for('person_photo_delete', pid=s.id, ph=p.id) }}" data-confirm="Remove this photo?">{{ csrf() }}<button class="btn sm danger">✕</button></form>{% endif %}</figcaption></figure>{% endfor %}</div>
+{% if can_write %}<form method="post" action="{{ url_for('person_photos_add', pid=s.id) }}" enctype="multipart/form-data" style="margin-top:14px">{{ csrf() }}<input type="file" name="photos" accept="image/*" multiple><label class="check small" style="margin:8px 0"><input type="checkbox" name="force" value="1"> enrol anyway</label><button class="btn sm">Add photos</button></form>{% endif %}</div>
+<div class="card"><h2>Attendance history</h2>{% if hist %}<div class="tablewrap"><table><thead><tr><th>Day</th><th>Office</th><th>In</th><th>Out</th><th>Status</th><th>How</th></tr></thead><tbody>
+{% for a in hist %}<tr><td>{{ a.day }}</td><td>{{ a.office_name }}</td><td>{{ a.first_in|hhmm }}</td><td>{{ a.last_out|hhmm }}</td><td>{{ badge(a.status) }}</td><td>{{ method_badge(a.method) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No records yet.</div>{% endif %}</div>
+</div>
+{% endblock %}

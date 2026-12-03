@@ -1,0 +1,55 @@
+{% extends 'base.html' %}{% block title %}Zones · {{ cam.name }}{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Zones · {{ cam.name }}</h1><div class="sub">Draw on the latest snapshot. Geometry is saved normalised (0-1), so it survives resolution changes. <a href="{{ url_for('camera_detail', cid=cam.id) }}">back to camera</a></div></div></div>
+<div class="row two">
+<div class="card"><canvas id="cv" style="width:100%;border-radius:10px;background:#222;cursor:crosshair"></canvas>
+ <div class="mut small" style="margin-top:6px" id="help">Pick a kind, then click on the picture. Area/restricted: click points, then "Close shape". Line: click two points.</div></div>
+<div class="card"><h2 id="ftitle">New zone</h2>
+ <div class="field"><label>Name</label><input type="text" id="zname"></div>
+ <div class="field" style="margin-top:8px"><label>Kind</label><select id="zkind"><option value="area">area (enter/exit, dwell)</option><option value="line">line (crossing in/out)</option><option value="restricted">restricted area (alerts)</option></select></div>
+ <div class="field" id="dirbox" style="margin-top:8px;display:none"><label>"In" direction</label><select id="zdir"><option value="left_to_right">arrow direction = in</option><option value="right_to_left">opposite of arrow = in</option></select><div class="hint">The arrow on the canvas shows which way counts as <b>in</b> for "arrow direction = in".</div></div>
+ <div id="rulebox" style="display:none;margin-top:8px"><div class="field"><label>Allowed people</label><select id="zpeople" multiple size="4">{% for p in people_list %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+ <div class="field" style="margin-top:8px"><label>Allowed departments (comma separated)</label><input type="text" id="zdeps" placeholder="{{ deps|join(', ') }}"></div>
+ <div class="grid" style="margin-top:8px"><div class="field"><label>Allowed from</label><input type="text" id="zh1" placeholder="09:00"></div><div class="field"><label>until</label><input type="text" id="zh2" placeholder="18:00"></div></div></div>
+ <div class="field" style="margin-top:8px"><label>Alert if a track stays longer than (s, 0 = off)</label><input type="number" id="zdwell" value="0" min="0"></div>
+ <label class="check" style="margin-top:8px"><input type="checkbox" id="zalert"> raise an alert (restricted zones always evaluate rules)</label>
+ {% if can_write %}<div class="actions" style="margin-top:12px"><button class="btn" id="bclose">Close shape</button><button class="btn" id="bclear">Clear</button><button class="btn primary" id="bsave">Save zone</button></div>{% endif %}
+ <h2 style="margin-top:18px">Saved zones</h2><div id="zlist" class="small"></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const CAM={{ cam.id }}, CSRF='{{ csrf_token() }}', COLORS={area:'#0d9488',line:'#2563eb',restricted:'#dc2626'};
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d'); let img=new Image(), zones=[], pts=[], editing=null, closed=false;
+const $=id=>document.getElementById(id);
+img.onload=()=>{cv.width=img.naturalWidth;cv.height=img.naturalHeight;draw();}; img.onerror=()=>{cv.width=960;cv.height=540;draw();};
+img.src='{{ url_for("camera_snapshot", cid=cam.id) }}?t='+Date.now();
+function kind(){return $('zkind').value}
+function arrow(a,b,dir){ // "in" = toward the side where the cross product is NEGATIVE (identical to zones.py side()/crossing())
+  const dx=(b[0]-a[0])*cv.width, dy=(b[1]-a[1])*cv.height, k=dir==='left_to_right'?1:-1, L=Math.hypot(dx,dy)||1,
+        mx=(a[0]+b[0])/2*cv.width, my=(a[1]+b[1])/2*cv.height, nx=k*dy/L, ny=-k*dx/L;
+  ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx+nx*50,my+ny*50);ctx.stroke();ctx.beginPath();ctx.arc(mx+nx*50,my+ny*50,6,0,7);ctx.fill();}
+function shape(z,hl){ const g=z.geometry, c=COLORS[z.kind]; ctx.strokeStyle=c; ctx.fillStyle=c+(hl?'55':'33'); ctx.lineWidth=hl?4:2;
+  if(z.kind==='line'){ctx.beginPath();ctx.moveTo(g.a[0]*cv.width,g.a[1]*cv.height);ctx.lineTo(g.b[0]*cv.width,g.b[1]*cv.height);ctx.stroke();arrow(g.a,g.b,z.direction);}
+  else{ctx.beginPath();g.points.forEach((p,i)=>i?ctx.lineTo(p[0]*cv.width,p[1]*cv.height):ctx.moveTo(p[0]*cv.width,p[1]*cv.height));ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.fillStyle=c;ctx.font='16px sans-serif';const p=z.kind==='line'?g.a:g.points[0];ctx.fillText(z.name,p[0]*cv.width+4,p[1]*cv.height-6);}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height); if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0); zones.forEach(z=>shape(z,editing&&z.id===editing));
+  if(pts.length){const z=kind()==='line'?(pts.length>1?{kind:'line',name:'',direction:$('zdir').value,geometry:{a:pts[0],b:pts[1]}}:null):{kind:kind(),name:'',geometry:{points:pts}};
+   ctx.strokeStyle=COLORS[kind()];ctx.lineWidth=3;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]*cv.width,p[1]*cv.height):ctx.moveTo(p[0]*cv.width,p[1]*cv.height));if(closed)ctx.closePath();ctx.stroke();
+   pts.forEach(p=>{ctx.fillStyle='#fff';ctx.fillRect(p[0]*cv.width-4,p[1]*cv.height-4,8,8)}); if(z&&z.kind==='line')arrow(pts[0],pts[1],$('zdir').value);}}
+cv.onclick=e=>{ if(closed)return; const r=cv.getBoundingClientRect(); const p=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]; if(kind()==='line'&&pts.length>=2)pts=[];pts.push(p);draw();};
+function ui(){ $('dirbox').style.display=kind()==='line'?'block':'none'; $('rulebox').style.display=kind()==='restricted'?'block':'none'; if(kind()==='restricted')$('zalert').checked=true; pts=[];closed=false;draw();}
+$('zkind').onchange=ui; $('zdir').onchange=draw;
+function reset(){editing=null;pts=[];closed=false;$('ftitle').textContent='New zone';$('zname').value='';draw();}
+if($('bclose'))$('bclose').onclick=()=>{ if(pts.length>=3){closed=true;draw();} }; if($('bclear'))$('bclear').onclick=reset;
+function body(){ const k=kind(); const g=k==='line'?{a:pts[0],b:pts[1]}:{points:pts}; const rules={}; const ppl=[...$('zpeople').selectedOptions].map(o=>+o.value); if(ppl.length)rules.allowed_people=ppl;
+  const dp=$('zdeps').value.split(',').map(s=>s.trim()).filter(Boolean); if(dp.length)rules.allowed_departments=dp; if($('zh1').value&&$('zh2').value)rules.hours={start:$('zh1').value,end:$('zh2').value}; if(+$('zdwell').value>0)rules.dwell_s=+$('zdwell').value;
+  return {name:$('zname').value||k,kind:k,geometry:g,direction:k==='line'?$('zdir').value:null,rules,alert_enabled:$('zalert').checked}; }
+if($('bsave'))$('bsave').onclick=async()=>{ if(kind()!=='line'&&pts.length<3||kind()==='line'&&pts.length<2){alert('Draw the shape first.');return;}
+  const url=editing?`/cameras/${CAM}/zones/${editing}.json`:`/cameras/${CAM}/zones.json`; const r=await fetch(url,{method:editing?'PUT':'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify(body())});
+  const d=await r.json(); if(!r.ok){alert(d.error);return;} reset(); load(); };
+async function load(){ zones=await (await fetch(`/cameras/${CAM}/zones.json`)).json(); draw(); const l=$('zlist'); l.replaceChildren();
+  zones.forEach(z=>{const d=document.createElement('div');d.style.cssText='display:flex;justify-content:space-between;margin:6px 0';const s=document.createElement('span');s.innerHTML=`<b style="color:${COLORS[z.kind]}">■</b> ${z.name} <span class="mut">(${z.kind})</span>`;d.append(s);
+   {% if can_write %}const a=document.createElement('span');const e=document.createElement('button');e.className='btn sm';e.textContent='Edit';e.onclick=()=>{editing=z.id;$('ftitle').textContent='Edit zone';$('zname').value=z.name;$('zkind').value=z.kind;pts=z.kind==='line'?[z.geometry.a,z.geometry.b]:z.geometry.points.slice();closed=z.kind!=='line';
+    $('zdir').value=z.direction||'left_to_right';const r=z.rules||{};$('zdeps').value=(r.allowed_departments||[]).join(', ');$('zh1').value=(r.hours||{}).start||'';$('zh2').value=(r.hours||{}).end||'';$('zdwell').value=r.dwell_s||0;$('zalert').checked=!!z.alert_enabled;[...$('zpeople').options].forEach(o=>o.selected=(r.allowed_people||[]).includes(+o.value));$('dirbox').style.display=z.kind==='line'?'block':'none';$('rulebox').style.display=z.kind==='restricted'?'block':'none';draw();};
+   const x=document.createElement('button');x.className='btn sm danger';x.textContent='Delete';x.onclick=async()=>{if(!confirm('Delete zone?'))return;await fetch(`/cameras/${CAM}/zones/${z.id}.json`,{method:'DELETE',headers:{'X-CSRF-Token':CSRF}});load();};a.append(e,' ',x);d.append(a);{% endif %}l.append(d);}); }
+load(); ui();
+</script>{% endblock %}

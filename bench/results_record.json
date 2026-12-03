@@ -1,0 +1,26 @@
+{
+ "decode_only": {
+  "cpu": 5.77,
+  "wall": 5.87,
+  "rss_mb": 69.41,
+  "pipe_mb": 56.88,
+  "cpu_runs": [
+   5.78,
+   5.67,
+   5.77
+  ]
+ },
+ "decode_plus_record": {
+  "cpu": 5.76,
+  "wall": 5.82,
+  "rss_mb": 69.82,
+  "pipe_mb": 56.88,
+  "cpu_runs": [
+   5.8,
+   5.72,
+   5.76
+  ]
+ },
+ "record_cpu_delta_pct": -0.2,
+ "record_rss_delta_mb": 0.4
+}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}API tokens{% endblock %}
+{% block content %}
+<div class="top"><div><h1>API tokens</h1><div class="sub">Use with <code>Authorization: Bearer &lt;token&gt;</code> against <a href="/api/v1/docs">/api/v1</a>. A token has your role and office access. Only a hash is stored.</div></div></div>
+{% if new %}<div class="flash ok" style="margin-bottom:16px">Copy this token now - it will not be shown again:<br><code style="user-select:all;word-break:break-all">{{ new }}</code></div>{% endif %}
+<div class="card"><h2>Create a token</h2><form method="post" class="filters">{{ csrf() }}<div><label>Name</label><input type="text" name="name" required placeholder="reporting script"></div><div><label>Expires after (days, optional)</label><input type="number" name="days" min="1"></div><div class="btns"><button class="btn primary">Create</button></div></form></div>
+<div class="card" style="margin-top:16px"><h2>Tokens</h2>{% if rows %}<div class="tablewrap"><table><thead><tr><th>Name</th><th>Prefix</th>{% if is_admin %}<th>User</th>{% endif %}<th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>
+{% for t in rows %}<tr><td>{{ t.name }}{% if t.revoked %} <span class="badge">revoked</span>{% endif %}</td><td class="mono">{{ t.prefix }}…</td>{% if is_admin %}<td>{{ t.username }}</td>{% endif %}<td>{{ t.created_at|dt }}</td><td>{{ t.last_used_at|ago }}</td><td>{{ t.expires_at|dt if t.expires_at else '–' }}</td>
+<td>{% if not t.revoked %}<form class="inline" method="post" action="{{ url_for('token_revoke', tid=t.id) }}" data-confirm="Revoke this token?">{{ csrf() }}<button class="btn sm danger">Revoke</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No tokens.</div>{% endif %}</div>
+{% endblock %}

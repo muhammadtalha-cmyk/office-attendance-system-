@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, delete_btn with context %}{% block title %}Users{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Users</h1><div class="sub">admin = everything · manager = edit inside assigned offices · viewer = read-only inside assigned offices</div></div></div>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>User</th><th>Role &amp; offices</th><th>Last login</th><th></th></tr></thead><tbody>
+{% for u in rows %}<tr><td><b>{{ u.username }}</b>{% if not u.active %} <span class="badge">disabled</span>{% endif %}<br><small class="mut">{{ u.full_name }}</small></td>
+<td><form method="post" action="{{ url_for('user_edit', uid=u.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">{{ csrf() }}<select name="role" style="width:auto">{% for r in roles %}<option {{ 'selected' if r == u.role }}>{{ r }}</option>{% endfor %}</select>
+{% for o in all_offices %}<label class="check small"><input type="checkbox" name="offices" value="{{ o.id }}" {{ 'checked' if o.id in assigned.get(u.id, []) }}> {{ o.code }}</label>{% endfor %}<button class="btn sm">Save</button></form></td>
+<td>{{ u.last_login|ago }}</td><td class="right"><form class="inline" method="post" action="{{ url_for('user_reset', uid=u.id) }}">{{ csrf() }}<input type="password" name="password" placeholder="new password" style="width:140px"><button class="btn sm">Reset</button></form>
+<form class="inline" method="post" action="{{ url_for('user_toggle', uid=u.id) }}">{{ csrf() }}<button class="btn sm">{{ 'Disable' if u.active else 'Enable' }}</button></form>{{ delete_btn(url_for('user_delete', uid=u.id), 'Delete', 'Delete this user?') }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h2>Add a user</h2><form method="post">{{ csrf() }}<div class="grid"><div class="field"><label>Username</label><input type="text" name="username" required></div><div class="field"><label>Full name</label><input type="text" name="full_name"></div>
+<div class="field"><label>Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if r == 'viewer' }}>{{ r }}</option>{% endfor %}</select></div><div class="field"><label>Temporary password (≥ 8)</label><input type="password" name="password" required></div></div>
+<div class="actions" style="margin-top:10px">{% for o in all_offices %}<label class="check"><input type="checkbox" name="offices" value="{{ o.id }}"> {{ o.name }}</label>{% endfor %}</div><div style="margin-top:12px"><button class="btn primary">Create user</button></div></form></div>
+{% endblock %}

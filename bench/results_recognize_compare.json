@@ -1,0 +1,162 @@
+{
+ "legacy": [
+  {
+   "tree": "legacy",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 0.99,
+   "cpu_s_recognition": 1.22,
+   "peak_rss_mb": 98.0,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 1.93,
+    "p95_ms": 2.79,
+    "mean_ms": 2.07
+   },
+   "already": {
+    "p50_ms": 1.74,
+    "p95_ms": 2.04,
+    "mean_ms": 1.8
+   },
+   "unknown": {
+    "p50_ms": 1.68,
+    "p95_ms": 2.34,
+    "mean_ms": 1.81
+   }
+  },
+  {
+   "tree": "legacy",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 1.08,
+   "cpu_s_recognition": 1.26,
+   "peak_rss_mb": 98.0,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 1.92,
+    "p95_ms": 2.7,
+    "mean_ms": 2.07
+   },
+   "already": {
+    "p50_ms": 1.82,
+    "p95_ms": 2.67,
+    "mean_ms": 2.01
+   },
+   "unknown": {
+    "p50_ms": 1.68,
+    "p95_ms": 2.38,
+    "mean_ms": 1.8
+   }
+  },
+  {
+   "tree": "legacy",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 0.97,
+   "cpu_s_recognition": 1.23,
+   "peak_rss_mb": 97.9,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 1.93,
+    "p95_ms": 2.69,
+    "mean_ms": 2.1
+   },
+   "already": {
+    "p50_ms": 1.75,
+    "p95_ms": 2.39,
+    "mean_ms": 1.83
+   },
+   "unknown": {
+    "p50_ms": 1.64,
+    "p95_ms": 2.33,
+    "mean_ms": 1.73
+   }
+  }
+ ],
+ "current": [
+  {
+   "tree": "current",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 0.75,
+   "cpu_s_recognition": 2.05,
+   "peak_rss_mb": 98.8,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 2.29,
+    "p95_ms": 2.59,
+    "mean_ms": 2.43
+   },
+   "already": {
+    "p50_ms": 2.12,
+    "p95_ms": 2.38,
+    "mean_ms": 2.22
+   },
+   "unknown": {
+    "p50_ms": 3.08,
+    "p95_ms": 3.92,
+    "mean_ms": 3.33
+   }
+  },
+  {
+   "tree": "current",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 0.75,
+   "cpu_s_recognition": 2.02,
+   "peak_rss_mb": 98.8,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 2.29,
+    "p95_ms": 2.68,
+    "mean_ms": 2.44
+   },
+   "already": {
+    "p50_ms": 2.1,
+    "p95_ms": 2.42,
+    "mean_ms": 2.21
+   },
+   "unknown": {
+    "p50_ms": 3.02,
+    "p95_ms": 3.66,
+    "mean_ms": 3.21
+   }
+  },
+  {
+   "tree": "current",
+   "people": 200,
+   "photos_each": 3,
+   "n": 300,
+   "enrol_s": 0.83,
+   "cpu_s_recognition": 2.16,
+   "peak_rss_mb": 98.8,
+   "python": "3.12.3",
+   "machine": "x86_64 1 cpu",
+   "first_match": {
+    "p50_ms": 2.57,
+    "p95_ms": 3.42,
+    "mean_ms": 2.82
+   },
+   "already": {
+    "p50_ms": 2.18,
+    "p95_ms": 2.93,
+    "mean_ms": 2.34
+   },
+   "unknown": {
+    "p50_ms": 3.05,
+    "p95_ms": 4.46,
+    "mean_ms": 3.32
+   }
+  }
+ ]
+}

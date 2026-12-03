@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import avatar, filterbar with context %}{% block title %}Weekly view{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Weekly view</h1><div class="sub">{{ days[0].strftime('%d %b') }} – {{ days[6].strftime('%d %b %Y') }}</div></div>
+<div class="actions"><a class="btn" href="{{ url_for('weekly', week=prev, q=f.q, department=f.department) }}">←</a><a class="btn" href="{{ url_for('weekly', week=this_week) }}">This week</a><a class="btn" href="{{ url_for('weekly', week=nxt, q=f.q, department=f.department) }}">→</a>
+<a class="btn" href="{{ url_for('weekly_csv', week=start.strftime('%Y-%m-%d'), q=f.q, department=f.department) }}">⬇ CSV</a></div></div>
+<div class="card">{{ filterbar(f, deps, url_for('weekly'), {'week': start.strftime('%Y-%m-%d')}) }}
+<div class="legend" style="margin-bottom:10px"><span><span class="cell present">P</span> present</span><span><span class="cell late">L</span> late</span><span><span class="cell absent">A</span> absent</span><span><span class="cell off">–</span> off / leave</span></div>
+{% if grid %}<div class="tablewrap"><table><thead><tr><th>Person</th>{% for d in days %}<th>{{ d.strftime('%a') }}<br>{{ d.strftime('%d') }}</th>{% endfor %}<th>Attended</th></tr></thead><tbody>
+{% for r in grid %}<tr><td><div class="who">{{ avatar(r.person.ref_photo, r.person.name) }}<div><b><a href="{{ url_for('person_detail', pid=r.person.id) }}">{{ r.person.name }}</a></b><small class="mono">{{ r.person.employee_code or '' }}</small></div></div></td>
+{% for c in r.cells %}<td title="{{ c.tip }}"><span class="cell {{ c.state }}">{{ {'present':'P','late':'L','absent':'A'}.get(c.state, '–') }}</span></td>{% endfor %}<td>{{ r.attended }} / {{ r.due }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No people.</div>{% endif %}</div>
+{% endblock %}

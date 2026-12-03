@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf with context %}{% block title %}Cameras{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Cameras · {{ office.name }}</h1><div class="sub">Add, edit or disable cameras live - the pipeline applies changes within ~5-10 s, restarting only the camera you changed.{% if disk_low %} <span class="badge bad">disk low - recording paused</span>{% endif %}</div></div></div>
+<div class="card">{% if rows %}<div class="tablewrap"><table><thead><tr><th>Camera</th><th>Role</th><th>Status</th><th>FPS</th><th>Last frame</th><th>Source</th><th></th></tr></thead><tbody>
+{% for c in rows %}<tr><td><b><a href="{{ url_for('camera_detail', cid=c.id) }}">{{ c.name }}</a></b><br><small class="mono">{{ c.code }}</small></td><td>{{ c.role }}</td>
+<td><span class="badge {{ {'online':'ok','offline':'bad','reconnecting':'warn'}.get(c.status,'') }}">{{ c.status if c.enabled else 'disabled' }}</span>{% if c.record_enabled %} <span class="badge info">rec</span>{% endif %}</td>
+<td>{{ ('%.1f' % c.fps_actual) if c.fps_actual else '–' }} / {{ c.fps }}</td><td>{{ c.last_frame_at|ago }}</td><td class="mono small">{{ c.src_masked }}</td>
+<td class="right"><a class="btn sm" href="{{ url_for('zone_editor', cid=c.id) }}">Zones</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No cameras yet.</div>{% endif %}</div>
+{% if can_write %}<div class="card" style="margin-top:16px"><h2>Add a camera</h2><form method="post" action="{{ url_for('camera_add') }}">{{ csrf() }}
+<div class="grid"><div class="field"><label>Code *</label><input type="text" name="code" placeholder="lobby-1" required><div class="hint">a-z, 0-9, - _ (used internally)</div></div>
+<div class="field"><label>Name</label><input type="text" name="name" placeholder="Lobby entrance"></div>
+<div class="field"><label>Role</label><select name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select><div class="hint">entry = check-in · exit = check-out · inside = trail only · restricted = alerts</div></div>
+<div class="field" style="grid-column:span 2"><label>Source *</label><input type="text" name="src" id="newsrc" placeholder="rtsp://user:pass@192.168.1.20:554/stream1  or  a video file path" required><div class="hint">Stored encrypted; never shown again.</div></div>
+<div class="field"><label>FPS</label><input type="number" name="fps" value="15" min="1" max="60"></div><div class="field"><label>Width (px)</label><input type="number" name="width" value="960"></div></div>
+<div class="actions" style="margin-top:12px"><label class="check"><input type="checkbox" name="enabled" checked> enabled</label><label class="check"><input type="checkbox" name="record_enabled" checked> record rolling buffer</label><label class="check"><input type="checkbox" name="loop_file"> loop (file sources)</label>
+<button class="btn primary">Add camera</button><button type="button" class="btn" onclick="testConn(document.getElementById('newsrc').value)">Test connection</button><span id="testres" class="small"></span></div></form></div>{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+async function testConn(src, camId){ const o=document.getElementById('testres'); o.textContent='testing…';
+ const fd=new FormData(); if(src) fd.append('src',src); if(camId) fd.append('camera_id',camId);
+ const r=await fetch('{{ url_for("camera_test") }}',{method:'POST',body:fd,headers:{'X-CSRF-Token':'{{ csrf_token() }}'}}); const d=await r.json();
+ o.textContent = d.ok ? '✓ frame received '+(d.width?d.width+'×'+d.height:'')+' in '+d.ms+' ms' : '✗ '+(d.error||'failed'); o.style.color = d.ok?'var(--ok)':'var(--bad)'; }
+</script>{% endblock %}
