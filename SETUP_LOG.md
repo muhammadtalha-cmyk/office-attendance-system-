@@ -40,3 +40,10 @@
 - Port `5432` was already in use by an existing container (`luna_postgres`), so configured `POSTGRES_PORT=5433` and `MG_DATABASE_URL=postgresql://motiongate:motiongate@127.0.0.1:5433/motiongate` in `.env`.
 - Started `docker compose up -d db` (`motiongate-office-db-1` healthy on `127.0.0.1:5433->5432/tcp`).
 - Created `motiongate_test` and `motiongate_rehearsal` databases and verified all 3 databases with `\l`.
+
+## Step 6 - Compile the Go Code
+- Status: DONE
+- `go vet ./...`: passed with 0 errors.
+- `go build -o motiongate .`: compiled cleanly with 0 errors.
+- `go test -v ./...`: all 16 tests passed (`ok motiongate 1.071s`).
+- No Go code fixes were needed.
