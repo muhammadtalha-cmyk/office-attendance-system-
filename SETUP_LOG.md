@@ -74,3 +74,15 @@
 - Created `scripts/set_stream.py` (49 lines), `start_demo.sh`, and `stop_demo.sh` (`DEMO_RUNBOOK.md` scheduled in Step 13).
 - Verified `set_stream.py` with `rtsp://127.0.0.1:1/none` -> printed `FAIL` and exited with code `1` without saving.
 - Verified `set_stream.py` with `tests/fixtures/video.mp4` (in rehearsal DB) -> printed `OK (478x850, 113 ms)` and `Saved.`. Demo DB `motiongate` remains clean with zero cameras.
+
+## Step 10 - Rehearsal with Fake RTSP Stream (MediaMTX)
+- Status: DONE
+- Downloaded MediaMTX `v1.22.1` (`darwin_amd64`) and published `tests/fixtures/video.mp4` via `ffmpeg` (`-g 30 -keyint_min 30 -sc_threshold 0 -rtsp_transport tcp`) to `rtsp://127.0.0.1:8554/test`.
+- Started `./start_demo.sh rehearsal` and ran `set_stream.py "rtsp://127.0.0.1:8554/test" --code gate` (`OK 478x850, 1410 ms`).
+- Verified:
+  - Cameras page shows `gate` `online`, live snapshot on `/cameras/1`, and dashboard updates with live recognitions.
+  - Segments written every ~10s in `recordings_rehearsal/main/gate/*.mp4`.
+  - Recordings page "Play from here" plays and seeks (`206 Partial Content`); "Save event clip" reaches `ready` within ~30s and plays.
+  - Hot-reload: changed `fps` to `12` (restarted only `gate`), unticked `enabled` (stopped), re-enabled (restarted and came back `online`).
+  - Reconnect: stopped MediaMTX -> pipeline logged `stream dropped ... reconnecting in 3s`; restarted MediaMTX + publisher -> recovered automatically.
+  - Updated via `set_stream.py "rtsp://127.0.0.1:8554/test" --fps 10` -> updated `fps=10` without creating a duplicate camera.
