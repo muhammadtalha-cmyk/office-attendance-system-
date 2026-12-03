@@ -33,3 +33,10 @@
 - Verified `InsightEngine('buffalo_l')` -> `model ready`.
 - `~/.insightface/models/buffalo_l` size: `325M` (contains `1k3d68.onnx`, `2d106det.onnx`, `det_10g.onnx`, `genderage.onnx`, `w600k_r50.onnx`).
 - Pulled `docker.io/library/postgres:16`.
+
+## Step 5 - Config and Databases
+- Status: DONE
+- Copied `.env.example` to `.env`, kept `MG_PROFILE=test`, set `MG_DEFAULT_TZ=Asia/Karachi`.
+- Port `5432` was already in use by an existing container (`luna_postgres`), so configured `POSTGRES_PORT=5433` and `MG_DATABASE_URL=postgresql://motiongate:motiongate@127.0.0.1:5433/motiongate` in `.env`.
+- Started `docker compose up -d db` (`motiongate-office-db-1` healthy on `127.0.0.1:5433->5432/tcp`).
+- Created `motiongate_test` and `motiongate_rehearsal` databases and verified all 3 databases with `\l`.
