@@ -11,3 +11,13 @@
 - Verified directory layout (`run.py`, `manage.py`, `setup_env.py`, `docker-compose.yml`, `*.go`, `server/`, `tests/`).
 - Read `README.md`, `PLAN.md`, `docs/RUNBOOK.md`, `docs/LIMITATIONS.md`.
 - Initialized git repository with initial commit `as delivered`.
+
+## Step 2 - Prerequisites
+- Status: DONE
+- `python3 --version`: `Python 3.12.0` (`python` command not in PATH; `python3` is Python 3.12.0, also `python3.11` available)
+- `go version`: `go version go1.26.5 darwin/amd64`
+- `ffmpeg -version`: `ffmpeg version 9.0.1`
+- `ffprobe -version`: `ffprobe version 9.0.1`
+- `docker --version`: `Docker version 29.6.2, build dfc4efb`
+- `docker compose version`: `Docker Compose version v5.3.1`
+- Started Docker Desktop (`open -a Docker`) and verified `docker info` succeeds.
