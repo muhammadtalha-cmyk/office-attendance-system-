@@ -54,3 +54,23 @@
 - **SQLite:** 79 tests, 0 failures, 0 errors, 0 skipped + Go vet/build/test (`ALL PASSED`, 49s).
 - **PostgreSQL (`motiongate_test`):** 79 tests, 0 failures, 0 errors, 0 skipped + Go vet/build/test (`ALL PASSED`, 84s).
 - **Optional real-face golden:** skipped (original `motiongate-attendance-clean.zip` not provided).
+
+## Step 8 - Rehearsal with Sample Video
+- Status: DONE
+- Enrolled 5 sample photos (`hassnain`, `hussain`, `person1`, `person2`, `talha`) into `motiongate_rehearsal` (`data_rehearsal/`).
+- Ran `python3 run.py --src tests/fixtures/video.mp4 --loop` for 2+ minutes with zero errors or tracebacks in terminal logs.
+- Browser checks (`http://localhost:8000` and `http://localhost:8080`, zero console errors):
+  - Dashboard shows `talha` arriving with enrolled + capture photos; People shows all 5 with photos.
+  - Attendance shows `1 present (1 late)`; Person page (`/people/5`) shows Trail and Last seen.
+  - KPIs page opened cleanly; `:8080` pipeline monitor showed live video with green detection box and best-shot thumbnails.
+  - Caught & fixed `.env` `MG_DEFAULT_TZ` trailing inline comment (`# ...`) which `server/config.py` passed verbatim into `offices.timezone` (cleaned `.env` and updated `motiongate_rehearsal`).
+- **Measured 60s CPU% and RSS (1 camera):**
+  - `motiongate` (Go): CPU% avg `12.3%` (max `75.4%`), RSS avg `30.7 MB` (max `50.6 MB`; snapshot `50.6 MB`, `24.2%` CPU)
+  - `mediapipe_service.py`: CPU% avg `64.5%` (max `72.5%`), RSS avg `419.5 MB` (max `435.3 MB`)
+  - `server.app` (Python): CPU% avg `70.1%` (max `421.8%` during inference bursts), RSS avg `1356.6 MB` (max `1365.7 MB`)
+
+## Step 9 - One-Command Tools
+- Status: DONE
+- Created `scripts/set_stream.py` (49 lines), `start_demo.sh`, and `stop_demo.sh` (`DEMO_RUNBOOK.md` scheduled in Step 13).
+- Verified `set_stream.py` with `rtsp://127.0.0.1:1/none` -> printed `FAIL` and exited with code `1` without saving.
+- Verified `set_stream.py` with `tests/fixtures/video.mp4` (in rehearsal DB) -> printed `OK (478x850, 113 ms)` and `Saved.`. Demo DB `motiongate` remains clean with zero cameras.
