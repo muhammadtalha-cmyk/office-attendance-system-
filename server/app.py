@@ -268,6 +268,8 @@ def create_app(engine=None):
 
     # ============================================================ feature modules
     from . import api_v1, ui_admin, ui_attendance, ui_ops, ui_people
+    from . import attendance_ui
+    attendance_ui.register(app)
     internal.register(app)
     ui_people.register(app)
     ui_attendance.register(app)

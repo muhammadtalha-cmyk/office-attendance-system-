@@ -13,6 +13,7 @@ class CurrentAdapter:
         os.environ["MG_DATA_DIR"] = data_dir
         import server.config  # ensure .env is loaded before overriding MG_DATABASE_URL
         os.environ.pop("MG_DATABASE_URL", None)
+        os.environ["MG_DEFAULT_TZ"] = "UTC"
         if os.environ.get("MG_TEST_DATABASE_URL"):
             os.environ["MG_DATABASE_URL"] = os.environ["MG_TEST_DATABASE_URL"]
         from server import db

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 )
 
@@ -55,29 +56,37 @@ type RecogEvent struct {
 	T          int64   `json:"t"`
 }
 
+// sub is one connected browser. Video frames and small control messages (recognition results,
+// gallery changes) use separate channels, so a burst of big video frames can never push out a
+// control message, and a slow browser just skips video frames.
+type sub struct {
+	v chan []byte // video frames: droppable
+	c chan []byte // control messages: small, kept
+}
+
 type Hub struct {
 	mu     sync.Mutex
-	subs   map[chan []byte]struct{}
+	subs   map[*sub]struct{}
 	recogs [][]byte
 }
 
 func newHub() *Hub {
 	return &Hub{
-		subs:   map[chan []byte]struct{}{},
+		subs:   map[*sub]struct{}{},
 		recogs: make([][]byte, 0, 100),
 	}
 }
 
-func (h *Hub) Subscribe() chan []byte {
-	ch := make(chan []byte, 4)
+func (h *Hub) Subscribe() *sub {
+	s := &sub{v: make(chan []byte, 2), c: make(chan []byte, 256)}
 	h.mu.Lock()
-	h.subs[ch] = struct{}{}
+	h.subs[s] = struct{}{}
 	h.mu.Unlock()
-	return ch
+	return s
 }
-func (h *Hub) Unsubscribe(ch chan []byte) {
+func (h *Hub) Unsubscribe(s *sub) {
 	h.mu.Lock()
-	delete(h.subs, ch)
+	delete(h.subs, s)
 	h.mu.Unlock()
 }
 func (h *Hub) HasSubs() bool {
@@ -85,13 +94,27 @@ func (h *Hub) HasSubs() bool {
 	defer h.mu.Unlock()
 	return len(h.subs) > 0
 }
+
+// Broadcast sends a video frame; slow browsers skip it.
 func (h *Hub) Broadcast(b []byte) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	for ch := range h.subs {
+	for s := range h.subs {
 		select {
-		case ch <- b:
+		case s.v <- b:
 		default: // slow browser: skip this frame for it
+		}
+	}
+}
+
+// BroadcastCtl sends a small control message (recognition result, gallery add/remove).
+func (h *Hub) BroadcastCtl(b []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for s := range h.subs {
+		select {
+		case s.c <- b:
+		default: // only if the browser is hopelessly stuck
 		}
 	}
 }
@@ -104,7 +127,7 @@ func (h *Hub) PublishRecog(b []byte) {
 		h.recogs = h.recogs[len(h.recogs)-100:]
 	}
 	h.mu.Unlock()
-	h.Broadcast(b)
+	h.BroadcastCtl(b)
 }
 
 func (h *Hub) GetRecogs() [][]byte {
@@ -141,8 +164,8 @@ func serveWeb(addr string, hub *Hub, store *ShotStore) {
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
-		ch := hub.Subscribe()
-		defer hub.Unsubscribe(ch)
+		sb := hub.Subscribe()
+		defer hub.Unsubscribe(sb)
 
 		// Replay stored recognition events
 		for _, b := range hub.GetRecogs() {
@@ -154,12 +177,19 @@ func serveWeb(addr string, hub *Hub, store *ShotStore) {
 			select {
 			case <-r.Context().Done():
 				return
-			case b := <-ch:
+			case b := <-sb.c:
+				fmt.Fprintf(w, "data: %s\n\n", b)
+				fl.Flush()
+			case b := <-sb.v:
 				fmt.Fprintf(w, "data: %s\n\n", b)
 				fl.Flush()
 			}
 		}
 	})
-	log.Printf("web UI: http://localhost%s", addr)
+	shown := addr
+	if strings.HasPrefix(shown, ":") {
+		shown = "localhost" + shown
+	}
+	log.Printf("web UI: http://%s", shown)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

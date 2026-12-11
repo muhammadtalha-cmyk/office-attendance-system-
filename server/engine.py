@@ -3,6 +3,7 @@
 Anything that offers `faces(bgr_image) -> [Face, ...]` can be plugged into AttendanceService,
 which is how the test-suite runs without the 280 MB model pack.
 """
+import os
 import threading
 
 import numpy as np
@@ -26,7 +27,7 @@ class Face:
 
 
 class InsightEngine:
-    def __init__(self, model="buffalo_l", det_size=(640, 640)):
+    def __init__(self, model="buffalo_l", det_size=(640, 640), fast_det_size=None):
         from insightface.app import FaceAnalysis  # imported here so tests need not have it
 
         providers = ["CPUExecutionProvider"]
@@ -37,9 +38,22 @@ class InsightEngine:
             self.app = FaceAnalysis(name=model, providers=providers)
         self.app.prepare(ctx_id=-1, det_size=det_size)
         self._lock = threading.Lock()
+        self._det_size = tuple(det_size)
+        # Gate crops are small head-and-shoulders images, so the detector does not need 640x640
+        # (4x the work of 320x320 on a CPU). Enrolment photos still use the full size.
+        if fast_det_size is None:
+            n = int(os.environ.get("MG_FAST_DET", "320") or 0)
+            fast_det_size = (n, n) if n >= 160 else self._det_size
+        self._fast_det_size = tuple(fast_det_size)
 
-    def faces(self, bgr):
+    def _set_det_size(self, size):
+        det = getattr(self.app, "det_model", None)
+        if det is not None and tuple(getattr(det, "input_size", ()) or ()) != tuple(size):
+            det.input_size = tuple(size)
+
+    def faces(self, bgr, fast=False):
         with self._lock:
+            self._set_det_size(self._fast_det_size if fast else self._det_size)
             found = self.app.get(bgr)
         out = []
         for f in found:

@@ -172,7 +172,7 @@ class AttendanceService:
             scale = 320.0 / max(h, w)
             work = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
-        faces = self.engine.faces(work)
+        faces = self.engine.faces(work, fast=True)
         if not faces:
             out.update(status="no_face", id=self._log(conn, ctx, ts, cam, track, seq, "no_face", None, None,
                                                        None, None, None, None, None, True))

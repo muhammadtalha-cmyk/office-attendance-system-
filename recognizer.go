@@ -25,6 +25,7 @@ type RecResult struct {
 	Roll       string  `json:"roll"`
 	StudentID  int     `json:"student_id"`
 	Resolved   bool    `json:"resolved"` // server is sure who this is: stop sending shots of this track
+	Ms         float64 `json:"ms"`       // time the server spent on this shot (shows how slow the CPU is)
 }
 
 type RecClient struct {

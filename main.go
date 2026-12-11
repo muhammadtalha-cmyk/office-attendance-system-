@@ -47,10 +47,14 @@ type Global struct {
 	MPEvery  int
 	KeepStill bool
 	FaceOnly bool
-	MinShot  float64
-	ShotGap  float64 // seconds between follow-up shots of the same person
-	MaxShots int     // max best shots sent per track
-	FirstHits int    // good frames to collect before the first shot is sent
+	MinShot    float64
+	ShotGap    float64 // seconds between follow-up shots of the same person
+	MaxShots   int     // max best shots sent per track
+	HWAccel    string  // ffmpeg -hwaccel value ("auto", "d3d11va", "none"...)
+	MinFace    int     // skip faces narrower than this many pixels (useless for recognition)
+	ShotMaxAge float64 // seconds: a queued shot older than this is dropped instead of recognised
+	MaxUnknown int     // stop sending shots of a track after this many unknown/low-quality results
+	FirstHits  int     // good frames to collect before the first shot is sent
 	MP       *PersonClient
 	RecURL   string
 	Rec      *RecClient
@@ -125,6 +129,10 @@ func main() {
 	flag.Float64Var(&g.ShotGap, "shotgap", 0.8, "seconds between follow-up shots of the same person (until recognised)")
 	flag.IntVar(&g.MaxShots, "maxshots", 4, "max best shots sent per person track")
 	flag.IntVar(&g.FirstHits, "firsthits", 3, "good face frames to collect before the first shot is sent")
+	flag.StringVar(&g.HWAccel, "hwaccel", "auto", "ffmpeg hardware decoding: auto, d3d11va, dxva2, qsv, cuda, or none")
+	flag.IntVar(&g.MinFace, "minface", 36, "skip faces narrower than this many pixels (ArcFace needs roughly 60px+ to be reliable)")
+	flag.Float64Var(&g.ShotMaxAge, "shotage", 8, "drop queued shots older than this many seconds instead of recognising them (0 = never)")
+	flag.IntVar(&g.MaxUnknown, "maxunknown", 2, "stop sending more shots of a track after this many unknown/low-quality results (unless the face gets much bigger)")
 	flag.StringVar(&g.RecURL, "rec", "", "recognition service URL, e.g. http://localhost:8766")
 	flag.StringVar(&g.FFmpeg, "ffmpeg", "ffmpeg", "ffmpeg binary")
 	var poll time.Duration

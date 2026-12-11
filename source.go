@@ -19,7 +19,8 @@ type Frame struct {
 	JPEG    []byte
 	Reason  string
 	Score   float64
-	Tracks  string // JSON list of {id,x,y,w,h} for confirmed moving objects
+	Tracks  string    // JSON list of {id,x,y,w,h} for confirmed moving objects
+	At      time.Time // when this shot was queued (used to drop stale shots)
 }
 
 // runSource launches ffmpeg (decodes RTSP/file -> MJPEG on stdout) and emits frames.
@@ -59,7 +60,8 @@ func runSource(ctx context.Context, g *Global, c *CamConfig, out chan<- Frame) {
 func runFFmpeg(ctx context.Context, g *Global, c *CamConfig, isRTSP bool, seq *uint64, out chan<- Frame, recFmt string) error {
 	args := []string{"-hide_banner", "-loglevel", "error"}
 	if isRTSP {
-		args = append(args, "-rtsp_transport", "tcp", "-timeout", "5000000")
+		args = append(args, "-rtsp_transport", "tcp", "-timeout", "5000000",
+			"-fflags", "nobuffer", "-flags", "low_delay")
 	} else {
 		if g.Realtime {
 			args = append(args, "-re")
@@ -67,6 +69,11 @@ func runFFmpeg(ctx context.Context, g *Global, c *CamConfig, isRTSP bool, seq *u
 		if c.Loop {
 			args = append(args, "-stream_loop", "-1")
 		}
+	}
+	// Hardware decoding (d3d11va/dxva2/qsv/cuda/videotoolbox...) takes H.264/H.265 decoding off the CPU.
+	// "auto" falls back to software if the machine has no usable decoder; "none" turns it off.
+	if hw := strings.TrimSpace(g.HWAccel); hw != "" && hw != "none" {
+		args = append(args, "-hwaccel", hw)
 	}
 	args = append(args, "-i", c.Src)
 	rec := recordArgs(g, c, recFmt)

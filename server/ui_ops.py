@@ -1,11 +1,79 @@
 """Operations UI: review queue, cameras, zone editor, alerts, recordings / clips."""
+import base64
+import http.client
+import json
 import os
+import threading
+import time
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
-from flask import abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Response, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, stream_with_context, url_for
 
 from . import alerts, attendance, cameras, clips, config, db, reports, sightings, zones
 from . import web as w
+
+
+def _gate_url():
+    port = os.environ.get("MG_GATE_PORT", "8080")
+    return os.environ.get("MG_GATE_URL", f"http://127.0.0.1:{port}").rstrip("/")
+
+
+def _open_gate_events(gate_url, timeout=2.0):
+    u = urlsplit(gate_url)
+    cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+    conn = cls(u.hostname or "127.0.0.1", u.port or (443 if u.scheme == "https" else 80), timeout=timeout)
+    path = (u.path or "").rstrip("/") + "/events"
+    conn.request("GET", path, headers={"Accept": "text/event-stream", "Cache-Control": "no-cache"})
+    resp = conn.getresponse()
+    if resp.status != 200:
+        conn.close()
+        raise OSError(f"gate monitor returned HTTP {resp.status}")
+    return conn, resp
+
+
+def _next_cam_jpeg(resp, cam_code, idle_limit=4.0):
+    """Read de-chunked SSE lines from Go :8080 /events until a JPEG for `cam_code` arrives or `idle_limit` elapses."""
+    deadline = time.monotonic() + idle_limit
+    while time.monotonic() < deadline:
+        try:
+            line = resp.readline()
+        except (TimeoutError, OSError, http.client.HTTPException):
+            return None
+        if not line:
+            return None
+        if not line.startswith(b"data: "):
+            continue
+        try:
+            ev = json.loads(line[6:].decode("utf-8", "replace"))
+        except Exception:
+            continue
+        if ev.get("cam") == cam_code and ev.get("jpg"):
+            try:
+                return base64.b64decode(ev["jpg"])
+            except Exception:
+                continue
+    return None
+
+
+def _live_registry(app):
+    lock = getattr(app, "_live_lock", None)
+    if lock is None:
+        lock = threading.Lock()
+        app._live_lock = lock
+        app._live_streams = {}
+    return lock, app._live_streams
+
+
+def _stream_note(app, code, *, delta_active=0, got_frame=False):
+    lock, streams = _live_registry(app)
+    with lock:
+        st = streams.setdefault(code, {"active": 0, "frames": 0, "last_frame": 0.0})
+        st["active"] = max(0, st["active"] + delta_active)
+        if got_frame:
+            st["frames"] += 1
+            st["last_frame"] = time.time()
+        return dict(st)
 
 
 def register(app):
@@ -161,6 +229,89 @@ def register(app):
         r = send_file(p, mimetype="image/jpeg", max_age=0)
         r.headers["Cache-Control"] = "no-store"
         return r
+
+    @app.route("/cameras/<int:cid>/live-status")
+    @w.login_required
+    def camera_live_status(cid):
+        c = w.camera_or_404(cid)
+        code = c["code"]
+        lock, streams = _live_registry(current_app._get_current_object())
+        with lock:
+            st = dict(streams.get(code, {"active": 0, "frames": 0, "last_frame": 0.0}))
+        stream_live = st["active"] > 0 and (time.time() - st["last_frame"]) < 4.5
+        has_snap = os.path.exists(cameras.snapshot_file(code))
+        return jsonify(
+            id=cid,
+            code=code,
+            name=c["name"],
+            status=c["status"],
+            stream_live=stream_live,
+            stream_frames=st["frames"],
+            last_frame_at=c["last_frame_at"].isoformat() if c["last_frame_at"] else None,
+            last_seen_at=c["last_seen_at"].isoformat() if c["last_seen_at"] else None,
+            has_snap=has_snap,
+            snapshot_url=url_for("camera_snapshot", cid=cid),
+        )
+
+    @app.route("/cameras/<int:cid>/stream")
+    @w.login_required
+    def camera_stream(cid):
+        c = w.camera_or_404(cid)
+        code = c["code"]
+        app_obj = current_app._get_current_object()
+        gate_url = _gate_url()
+        try:
+            conn, resp = _open_gate_events(gate_url, timeout=2.0)
+        except OSError:
+            return Response("Camera live feed offline.", status=503, headers={"Cache-Control": "no-store"})
+
+        first = _next_cam_jpeg(resp, code, idle_limit=4.0)
+        if not first:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            return Response("Camera live feed unavailable.", status=503, headers={"Cache-Control": "no-store"})
+
+        _stream_note(app_obj, code, delta_active=1, got_frame=True)
+
+        def generate():
+            try:
+                yield (
+                    b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                    + str(len(first)).encode()
+                    + b"\r\n\r\n"
+                    + first
+                    + b"\r\n"
+                )
+                while True:
+                    jpg = _next_cam_jpeg(resp, code, idle_limit=4.0)
+                    if not jpg:
+                        break
+                    _stream_note(app_obj, code, got_frame=True)
+                    yield (
+                        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                        + str(len(jpg)).encode()
+                        + b"\r\n\r\n"
+                        + jpg
+                        + b"\r\n"
+                    )
+            finally:
+                _stream_note(app_obj, code, delta_active=-1)
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+        return Response(
+            stream_with_context(generate()),
+            mimetype="multipart/x-mixed-replace; boundary=frame",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     # ============================================================ zone editor
     @app.route("/cameras/<int:cid>/zones")

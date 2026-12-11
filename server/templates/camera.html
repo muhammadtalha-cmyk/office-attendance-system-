@@ -2,8 +2,13 @@
 {% block content %}
 <div class="top"><div><h1>{{ cam.name }}</h1><div class="sub"><span class="mono">{{ cam.code }}</span> · {{ cam.role }} · <span class="badge {{ {'online':'ok','offline':'bad','reconnecting':'warn'}.get(cam.status,'') }}">{{ cam.status }}</span> · {{ ('%.1f fps' % cam.fps_actual) if cam.fps_actual else 'no fps yet' }} · last frame {{ cam.last_frame_at|ago }}</div></div>
 <div class="actions"><a class="btn" href="{{ url_for('zone_editor', cid=cam.id) }}">Zones</a><a class="btn" href="{{ url_for('recordings', camera=cam.id) }}">Recordings</a>{% if can_write %}{{ delete_btn(url_for('camera_delete', cid=cam.id), 'Delete', 'Delete this camera and its zones?') }}{% endif %}</div></div>
-<div class="row eq"><div class="card"><h2>Live snapshot</h2>{% if has_snap %}<img id="snap" src="{{ url_for('camera_snapshot', cid=cam.id) }}" style="width:100%;border-radius:10px" alt="">{% else %}<div class="empty">No snapshot yet - the pipeline writes one every few seconds once the camera is online.</div>{% endif %}
- <p class="mut small">Recording buffer: {% if buf %}{{ buf.count }} segment(s), {{ buf['from'][:19] }} → {{ buf.to[:19] }} UTC{% else %}empty{% endif %}</p></div>
+<div class="row eq"><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><h2 style="margin:0" id="feedTitle">Live camera</h2><div style="display:flex;align-items:center;gap:8px"><span id="liveBadge" class="badge">connecting…</span><button type="button" class="btn sm" id="liveToggle">Stop live</button></div></div>
+<div id="liveWrap" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0f1a;aspect-ratio:16/10;display:grid;place-items:center">
+  <img id="snap" style="width:100%;height:100%;object-fit:contain;display:block" alt="{{ cam.name }}">
+  <div id="liveEmpty" class="empty" style="display:none;color:var(--mut);padding:16px;text-align:center">Offline · no frames received</div>
+</div>
+<p class="mut small" id="liveMeta" style="margin-top:8px">Opening live stream…</p>
+<p class="mut small">Recording buffer: {% if buf %}{{ buf.count }} segment(s), {{ buf['from'][:19] }} → {{ buf.to[:19] }} UTC{% else %}empty{% endif %}</p></div>
 <div class="card"><h2>Settings</h2><form method="post" action="{{ url_for('camera_edit', cid=cam.id) }}">{{ csrf() }}<div class="grid">
 <div class="field"><label>Name</label><input type="text" name="name" value="{{ cam.name }}"></div>
 <div class="field"><label>Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if r == cam.role }}>{{ r }}</option>{% endfor %}</select></div>
@@ -18,5 +23,101 @@
 async function testConn(src, camId){ const o=document.getElementById('testres'); o.textContent='testing…'; const fd=new FormData(); if(camId) fd.append('camera_id',camId);
  const r=await fetch('{{ url_for("camera_test") }}',{method:'POST',body:fd,headers:{'X-CSRF-Token':'{{ csrf_token() }}'}}); const d=await r.json();
  o.textContent = d.ok ? '✓ frame received in '+d.ms+' ms' : '✗ '+(d.error||'failed'); o.style.color = d.ok?'var(--ok)':'var(--bad)'; }
-const s=document.getElementById('snap'); if(s) setInterval(()=>{ s.src='{{ url_for("camera_snapshot", cid=cam.id) }}?t='+Date.now(); }, 5000);
+
+(() => {
+  const img = document.getElementById('snap');
+  const empty = document.getElementById('liveEmpty');
+  const badge = document.getElementById('liveBadge');
+  const meta = document.getElementById('liveMeta');
+  const toggle = document.getElementById('liveToggle');
+  const streamUrl = '{{ url_for("camera_stream", cid=cam.id) }}';
+  const snapUrl = '{{ url_for("camera_snapshot", cid=cam.id) }}';
+  const statusUrl = '{{ url_for("camera_live_status", cid=cam.id) }}';
+  let state = 'connecting';
+  let openedAt = Date.now();
+  let lastInfo = { has_snap: {{ 'true' if has_snap else 'false' }}, last_frame_at: {{ (cam.last_frame_at.isoformat() if cam.last_frame_at else None)|tojson }}, last_seen_at: {{ (cam.last_seen_at.isoformat() if cam.last_seen_at else None)|tojson }} };
+
+  function fmtTs(iso) {
+    if (!iso) return 'no frames received';
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleString();
+  }
+
+  function releaseImg() {
+    img.removeAttribute('src');
+    img.src = '';
+  }
+
+  function showStopped(info) {
+    state = 'stopped';
+    releaseImg();
+    const d = info || lastInfo;
+    const ts = fmtTs(d.last_frame_at || d.last_seen_at);
+    toggle.textContent = 'Open live camera';
+    if (d.has_snap) {
+      badge.className = 'badge warn';
+      badge.textContent = 'Last snapshot';
+      img.style.display = 'block';
+      empty.style.display = 'none';
+      img.src = snapUrl + '?t=' + Date.now();
+      meta.textContent = 'Last snapshot · ' + ts;
+    } else {
+      badge.className = 'badge bad';
+      badge.textContent = 'Offline';
+      img.style.display = 'none';
+      empty.style.display = 'block';
+      empty.textContent = 'Offline · ' + ts;
+      meta.textContent = 'Offline · ' + ts;
+    }
+  }
+
+  function startLive() {
+    state = 'connecting';
+    openedAt = Date.now();
+    badge.className = 'badge';
+    badge.textContent = 'connecting…';
+    toggle.textContent = 'Stop live';
+    empty.style.display = 'none';
+    img.style.display = 'block';
+    meta.textContent = 'Opening live stream…';
+    img.src = streamUrl + '?v=' + Date.now();
+  }
+
+  img.addEventListener('load', () => {
+    if (state !== 'stopped') {
+      state = 'live';
+      badge.className = 'badge ok';
+      badge.textContent = 'LIVE';
+      meta.textContent = 'Live stream active';
+      toggle.textContent = 'Stop live';
+    }
+  });
+  img.addEventListener('error', () => {
+    if (state !== 'stopped') showStopped(lastInfo);
+  });
+
+  toggle.addEventListener('click', () => {
+    if (state === 'stopped') startLive();
+    else showStopped(lastInfo);
+  });
+
+  async function pollStatus() {
+    if (state === 'stopped') return;
+    try {
+      const r = await fetch(statusUrl, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      lastInfo = d;
+      if (state === 'live' && !d.stream_live) showStopped(d);
+      else if (state === 'connecting' && Date.now() - openedAt > 5000 && !d.stream_live) showStopped(d);
+    } catch (_) {
+      if (state === 'live') showStopped(lastInfo);
+    }
+  }
+
+  const timer = setInterval(pollStatus, 1500);
+  startLive();
+  window.addEventListener('pagehide', () => { clearInterval(timer); releaseImg(); });
+  window.addEventListener('beforeunload', () => { clearInterval(timer); releaseImg(); });
+})();
 </script>{% endblock %}

@@ -75,7 +75,9 @@ class Env:
         env = {"REMOTE_ADDR": "127.0.0.1" if local else "10.1.2.3"}
         c.environ_base.update(env)
         r = c.get("/login")
-        tok = re.search(r'name="_csrf" value="([^"]+)"', r.get_data(as_text=True)).group(1)
+        html = r.get_data(as_text=True)
+        m = re.search(r'name="_csrf" value="([^"]+)"', html) or re.search(r'"csrf":\s*"([^"]+)"', html)
+        tok = m.group(1)
         c.post("/login", data={"username": user, "password": password, "_csrf": tok})
         return c
 

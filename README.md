@@ -1,19 +1,33 @@
-# Motiongate - multi-office presence & attendance
+# Motiongate - multi-office presence & attendance (`optimized v1`)
 
-Face-recognition **attendance** for one or many offices, evolved from the original single-gate system: multiple offices, multiple cameras per office (managed live from the web UI), per-person **trails** and "last seen on camera X at T", **unknown-people tracking**, **zones / lines / restricted areas** with alerts, attendance + KPIs, a **rolling video buffer** with event clips, PostgreSQL, a versioned REST API and a lightweight web UI.
+Face-recognition **attendance** for one or many offices: multiple cameras per office (managed live from the web UI), per-person **trails** and live same-origin camera streams, **unknown-people tracking**, **zones / lines / restricted areas** with alerts, attendance + KPIs, a **rolling video buffer** with event clips, PostgreSQL, a versioned REST API, and the Attendance React UI.
 
-> **Read first - verification status.** This version was built in a sandbox with no Go compiler, PostgreSQL, InsightFace model or browser. The Python side is covered by 79 passing tests (SQLite backend) and the recorder was tested with real ffmpeg. **The Go code (about 1,260 new lines) has never been compiled or run, the PostgreSQL driver path has never been executed, and the real-face accuracy golden has not been recorded.** Run `python tests/run_all.py` on your machine before trusting it, then see `PLAN.md`, `docs/LIMITATIONS.md`, `docs/BENCHMARK.md`. Recognition logic is unchanged (see Accuracy).
+For beginner step-by-step installation from GitHub on a brand-new machine, see **[DEPLOY.md](DEPLOY.md)**.
 
 ## Quick start (5 commands)
 ```bash
-python setup_env.py                                   # creates .venv-mp and .venv-app (Python 3.9-3.12; syntax-scanned for 3.9, only run on 3.12)
-cp .env.example .env && docker compose up -d db       # PostgreSQL 16 (or "Native PostgreSQL" below)
-python tests/run_all.py                               # verify this machine (python tests + go vet/build/test + golden)
-python run.py --src tests/fixtures/video.mp4 --fast   # a recorded video as camera "gate"; add --loop to repeat
-# open http://localhost:8000   login: admin / admin123   (you must change it at first login - do it)
+git clone https://github.com/muhammadtalha-cmyk/office-attendance-system-.git && cd office-attendance-system-
+python3 setup_env.py                                  # creates .venv-mp and .venv-app (Python 3.9-3.12)
+cp .env.example .env && docker compose up -d db       # PostgreSQL 16 (or native PostgreSQL)
+.venv-app/bin/python manage.py migrate                # initialize DB tables + default admin user
+python3 run.py --width 640 --fps 8 --extra "-mpevery 2"
+# open http://localhost:8000   login: admin / admin123   (you will be asked to change it)
 ```
-Needs: Python 3.9-3.12, **Go 1.22+**, **ffmpeg + ffprobe** in PATH, Docker (or a native PostgreSQL). First start downloads the ~280 MB InsightFace model.
-Real cameras: `python run.py --src "rtsp://user:pass@192.168.1.50:554/stream1" --cam lobby` or just `python run.py` and add cameras in **Cameras** (credentials are stored encrypted, never shown again). `run.py --static ...` runs the original single-process mode.
+For a quick test with the included sample clip: `python3 run.py --src tests/fixtures/video.mp4 --fast --loop`.
+Needs: Python 3.9–3.12, **Go 1.22+**, **ffmpeg + ffprobe** in PATH, Docker (or native PostgreSQL). First start downloads the ~280 MB InsightFace model.
+Real cameras: `python3 run.py --src "rtsp://user:pass@192.168.1.50:554/stream1" --cam lobby` or run `python3 run.py` and add cameras in **Cameras** (credentials are stored encrypted, never shown again; encode `@` in passwords as `%40`). `run.py --static ...` runs the original single-process mode.
+
+## Performance on slow laptops (Go pipeline flags via `--extra`)
+Recognition runs on the CPU, so the pipeline protects itself against frame backlog and repeat unknown storms:
+
+| Flag | Default | What it does |
+|---|---|---|
+| `-hwaccel` | `auto` | ffmpeg hardware decoding (`auto`, `d3d11va`, `dxva2`, `qsv`, `cuda`, or `none`). Big CPU saving on H.264/H.265 cameras. |
+| `-minface` | `36` | Faces narrower than this (px) are never sent; ArcFace is unreliable on tiny faces. |
+| `-shotage` | `8` | Queued shots older than this many seconds are dropped as stale (`0` = never). |
+| `-maxunknown` | `2` | Stop sending shots for a track after this many unknown/low-quality results unless its face grows ~1.4x larger (`0` = never give up). |
+
+Also: live RTSP cameras drain queued backlog to the newest frame, gate crops run InsightFace detection at `320x320` (`MG_FAST_DET=640` restores full size; enrolment always uses `640`), and the `:8080` live monitor streams frames on a separate droppable channel from incremental gallery/recognition updates.
 
 | URL | What |
 |---|---|

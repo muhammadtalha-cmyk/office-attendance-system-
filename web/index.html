@@ -152,7 +152,19 @@ function renderGallery(shots){
 }
 
 // Load initial shots
-fetch('/bestshots').then(r=>r.json()).then(shots=>renderGallery(shots)).catch(()=>{});
+// The server now sends ONE shot at a time (shot_add / shot_remove) instead of the whole gallery.
+let galleryShots=[], galleryQueued=false;
+function scheduleGallery(){
+  if(galleryQueued) return; galleryQueued=true;
+  requestAnimationFrame(()=>{galleryQueued=false; renderGallery(galleryShots);});
+}
+const shotKey=s=>(s.cam||'?')+'#'+(s.id||0)+'#'+(s.seq||0);
+fetch('/bestshots').then(r=>r.json()).then(shots=>{
+  // keep anything that arrived over the event stream while this request was running
+  const have=new Set((shots||[]).map(shotKey));
+  galleryShots=(shots||[]).concat(galleryShots.filter(x=>!have.has(shotKey(x)))).slice(-50);
+  scheduleGallery();
+}).catch(()=>{});
 
 const es=new EventSource('/events');
 es.onopen=()=>$('conn').textContent='live';
@@ -177,7 +189,16 @@ es.onmessage=e=>{const ev=JSON.parse(e.data);
    }
    return;
  }
- // Handle bestshots gallery update
+ if(ev.type==='shot_add'){
+   if(ev.rec){recEnabled=true}
+   galleryShots.push(ev.shot); if(galleryShots.length>50) galleryShots=galleryShots.slice(-50);
+   scheduleGallery(); return;
+ }
+ if(ev.type==='shot_remove'){
+   galleryShots=galleryShots.filter(x=>!(x.cam===ev.cam&&x.id===ev.id&&x.seq===ev.seq));
+   scheduleGallery(); return;
+ }
+ // Handle bestshots gallery update (old full-gallery message, kept for compatibility)
  if(ev.type==='bestshots'){
    if(ev.rec){recEnabled=true}
    renderGallery(ev.bestshots);

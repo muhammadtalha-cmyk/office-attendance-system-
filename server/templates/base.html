@@ -1,39 +1,43 @@
+{% from '_ui_icons.html' import icon %}
 {% from '_macros.html' import csrf with context %}
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Overview{% endblock %} · {{ cfg.org_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='office-ui.css', v='1') }}">
+<script src="{{ url_for('static', filename='office-ui.js', v='1') }}"></script>
 </head><body>
+<a class="mg-skip" href="#mg-content">Skip to content</a>
 <div class="app">
-  <aside class="side">
-    <div class="brand"><span class="logo">M</span><span>{{ cfg.org_name }}<br><small style="font-weight:400;opacity:.65">Office presence</small></span></div>
+  <aside class="side" id="mg-sidebar" aria-label="Main navigation">
+    <div class="brand"><span class="logo">{{ icon('radar') }}</span><span>{{ cfg.org_name }}<br><small style="font-weight:400;opacity:.65">MOTION GATE · OFFICE</small></span></div>
     {% if offices|length > 1 %}<form method="get" style="padding:0 14px 10px"><select name="office" onchange="this.form.submit()" style="width:100%">{% for o in offices %}<option value="{{ o.id }}" {{ 'selected' if office and o.id == office.id }}>{{ o.name }}</option>{% endfor %}</select></form>
     {% elif office %}<div class="small" style="padding:0 18px 10px;opacity:.7">{{ office.name }} · {{ office.timezone }}</div>{% endif %}
     {% set ep = request.endpoint or '' %}
     <nav>
-      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">▦ Overview</a>
-      <a href="{{ url_for('presence') }}" class="{{ 'on' if ep == 'presence' }}">⌖ Who is where</a>
-      <a href="{{ url_for('attendance') }}" class="{{ 'on' if ep == 'attendance' }}">✓ Attendance</a>
-      <a href="{{ url_for('weekly') }}" class="{{ 'on' if ep == 'weekly' }}">▤ Weekly view</a>
-      <a href="{{ url_for('reports_page') }}" class="{{ 'on' if ep == 'reports_page' }}">◔ Reports</a>
-      <a href="{{ url_for('kpis_page') }}" class="{{ 'on' if ep == 'kpis_page' }}">∿ KPIs</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">{{ icon('home') }}<span class="mg-nav-label">Overview</span></a>
+      <a href="{{ url_for('presence') }}" class="{{ 'on' if ep == 'presence' }}">{{ icon('mapPin') }}<span class="mg-nav-label">Who is where</span></a>
+      <a href="{{ url_for('attendance') }}" class="{{ 'on' if ep == 'attendance' }}">{{ icon('calendar') }}<span class="mg-nav-label">Attendance</span></a>
+      <a href="{{ url_for('weekly') }}" class="{{ 'on' if ep == 'weekly' }}">{{ icon('grid') }}<span class="mg-nav-label">Weekly view</span></a>
+      <a href="{{ url_for('reports_page') }}" class="{{ 'on' if ep == 'reports_page' }}">{{ icon('doc') }}<span class="mg-nav-label">Reports</span></a>
+      <a href="{{ url_for('kpis_page') }}" class="{{ 'on' if ep == 'kpis_page' }}">{{ icon('chart') }}<span class="mg-nav-label">KPIs</span></a>
       <div class="sec">People</div>
-      <a href="{{ url_for('people') }}" class="{{ 'on' if ep in ('people','person_detail','person_edit') }}">☺ People</a>
-      {% if can_write %}<a href="{{ url_for('person_add') }}" class="{{ 'on' if ep == 'person_add' }}">＋ Enrol person</a>{% endif %}
-      <a href="{{ url_for('unknowns') }}" class="{{ 'on' if ep.startswith('unknown') }}">? Unknown people</a>
-      <a href="{{ url_for('review') }}" class="{{ 'on' if ep == 'review' }}">⚑ Review queue{% if review_count %}<span class="count">{{ review_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('people') }}" class="{{ 'on' if ep in ('people','person_detail','person_edit') }}">{{ icon('users') }}<span class="mg-nav-label">People</span></a>
+      {% if can_write %}<a href="{{ url_for('person_add') }}" class="{{ 'on' if ep == 'person_add' }}">{{ icon('plus') }}<span class="mg-nav-label">Enrol person</span></a>{% endif %}
+      <a href="{{ url_for('unknowns') }}" class="{{ 'on' if ep.startswith('unknown') }}">{{ icon('user') }}<span class="mg-nav-label">Unknown people</span></a>
+      <a href="{{ url_for('review') }}" class="{{ 'on' if ep == 'review' }}">{{ icon('eye') }}<span class="mg-nav-label">Review queue</span>{% if review_count %}<span class="count">{{ review_count }}</span>{% endif %}</a>
       <div class="sec">Cameras</div>
-      <a href="{{ url_for('cameras_page') }}" class="{{ 'on' if ep.startswith('camera') or ep.startswith('zone') }}">◉ Cameras</a>
-      <a href="{{ url_for('alerts') }}" class="{{ 'on' if ep == 'alerts' }}">⚠ Alerts{% if alert_count %}<span class="count">{{ alert_count }}</span>{% endif %}</a>
-      <a href="{{ url_for('recordings') }}" class="{{ 'on' if ep == 'recordings' }}">▶ Recordings</a>
+      <a href="{{ url_for('cameras_page') }}" class="{{ 'on' if ep.startswith('camera') or ep.startswith('zone') }}">{{ icon('camera') }}<span class="mg-nav-label">Cameras</span></a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'on' if ep == 'alerts' }}">{{ icon('shield') }}<span class="mg-nav-label">Alerts</span>{% if alert_count %}<span class="count">{{ alert_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('recordings') }}" class="{{ 'on' if ep == 'recordings' }}">{{ icon('tv') }}<span class="mg-nav-label">Recordings</span></a>
       <div class="sec">Account</div>
-      <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">⚙ Settings</a>
-      <a href="{{ url_for('tokens') }}" class="{{ 'on' if ep == 'tokens' }}">⚷ API tokens</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">{{ icon('gear') }}<span class="mg-nav-label">Settings</span></a>
+      <a href="{{ url_for('tokens') }}" class="{{ 'on' if ep == 'tokens' }}">{{ icon('tag') }}<span class="mg-nav-label">API tokens</span></a>
       {% if is_admin %}
-      <a href="{{ url_for('offices') }}" class="{{ 'on' if ep == 'offices' }}">⌂ Offices</a>
-      <a href="{{ url_for('users') }}" class="{{ 'on' if ep == 'users' }}">⚿ Users</a>
-      <a href="{{ url_for('audit') }}" class="{{ 'on' if ep == 'audit' }}">☰ Audit log</a>
+      <a href="{{ url_for('offices') }}" class="{{ 'on' if ep == 'offices' }}">{{ icon('building') }}<span class="mg-nav-label">Offices</span></a>
+      <a href="{{ url_for('users') }}" class="{{ 'on' if ep == 'users' }}">{{ icon('users') }}<span class="mg-nav-label">Users</span></a>
+      <a href="{{ url_for('audit') }}" class="{{ 'on' if ep == 'audit' }}">{{ icon('list') }}<span class="mg-nav-label">Audit log</span></a>
       {% endif %}
     </nav>
     <div class="me">
@@ -42,11 +46,23 @@
       <form method="post" action="{{ url_for('logout') }}" style="margin-top:8px">{{ csrf() }}<button class="btn sm" style="width:100%;justify-content:center">Sign out</button></form>
     </div>
   </aside>
-  <main class="main">
+  <main class="main" id="mg-content" tabindex="-1">
+    <header class="mg-topbar">
+      <button type="button" class="mg-tool" data-ui="sidebar" aria-controls="mg-sidebar" aria-expanded="true" title="Toggle navigation">{{ icon('list') }}<span class="mg-sr">Toggle navigation</span></button>
+      <div class="mg-crumb"><span>{{ cfg.org_name }}</span>{{ icon('chevRight') }}<strong>{{ self.title() }}</strong></div>
+      <div class="mg-toolbar">
+        <span class="mg-office">{{ office.name if office else 'Office presence' }}</span>
+        <button type="button" class="mg-tool" data-ui="density" aria-pressed="false" title="Compact tables">{{ icon('sliders') }}<span class="mg-sr">Compact tables</span></button>
+        <button type="button" class="mg-tool" data-ui="theme" aria-pressed="false" title="Toggle dark theme">{{ icon('sun') }}<span class="mg-sr">Dark theme</span></button>
+        <a class="mg-tool" href="{{ url_for('alerts') }}" title="Open alerts">{{ icon('bell') }}<span class="mg-sr">Alerts</span>{% if alert_count %}<span class="mg-alert-dot"></span>{% endif %}</a>
+      </div>
+    </header>
+    <div class="mg-content">
     {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
     <div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>
     {% endif %}{% endwith %}
     {% block content %}{% endblock %}
+    </div>
   </main>
 </div>
 <div id="lightbox"><img alt=""></div>

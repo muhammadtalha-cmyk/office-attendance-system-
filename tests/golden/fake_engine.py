@@ -31,7 +31,7 @@ def png(ident, angle=0, size=200, r=0, white=False):
 
 def make_engine(Face):
     class FakeEngine:
-        def faces(self, bgr):
+        def faces(self, bgr, fast=False):
             h, w = bgr.shape[:2]
             b, g, r = (float(x) for x in bgr[h // 2, w // 2])
             if b > 250:

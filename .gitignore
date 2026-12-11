@@ -60,8 +60,16 @@ clips/
 # test fixtures are allowed (videos are ignored everywhere else)
 !tests/fixtures/*.mp4
 
-# rehearsal & demo runtime folders
+# rehearsal & demo runtime folders & local artifacts
 data_rehearsal/
 recordings_rehearsal/
 clips_rehearsal/
 demo_people/
+data/people/
+data/snapshots/
+data/run_camera.json
+.motiongate-ui-backups/
+*.zip
+auto.crt
+auto.key
+SETUP_LOG.md

@@ -229,7 +229,8 @@ class UiSecurity(unittest.TestCase):
         with Env() as e:
             appmod._fails.clear()
             c = e.app.test_client(); c.environ_base["REMOTE_ADDR"] = "10.9.9.9"
-            tok = re.search(r'value="([^"]+)"', c.get("/login").get_data(as_text=True)).group(1)
+            login_html = c.get("/login").get_data(as_text=True)
+            tok = (re.search(r'value="([^"]+)"', login_html) or re.search(r'"csrf":\s*"([^"]+)"', login_html)).group(1)
             codes = [c.post("/login", data={"username": "admin", "password": "wrong", "_csrf": tok}).status_code for _ in range(6)]
             self.assertEqual(codes[-1], 429, "5 failures lock the address")
             self.assertEqual(c.post("/login", data={"username": "admin", "password": "admin123", "_csrf": tok}).status_code, 429)

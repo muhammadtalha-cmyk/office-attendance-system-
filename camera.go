@@ -12,6 +12,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -21,9 +22,6 @@ type CamStats struct{ In, Passed, Dropped atomic.Uint64 }
 
 // uiEvery: when a camera is idle, push only every Nth frame to the browser (saves bandwidth).
 const uiEvery = 3
-
-// minFaceWidthPx: low floor for face width in pixels (narrower is skipped)
-const minFaceWidthPx = 24
 
 // minEyeDist: normalised eye separation below which BlazeFace landmarks are treated as garbage.
 // Kept very low so side-on / looking-away faces still get a chance; ArcFace decides the identity.
@@ -75,20 +73,23 @@ func (s *ShotStore) RemoveShot(camID string, trackID int, seq uint64) {
 	s.sentLog = filtered
 }
 
-func (s *ShotStore) BroadcastGallery(hub *Hub, rec bool) {
+// BroadcastShotAdd tells browsers about ONE new shot (not the whole gallery: re-sending 50 base64
+// JPEGs on every change was ~1-3 MB per message and pushed live video frames out).
+func (s *ShotStore) BroadcastShotAdd(hub *Hub, shot *SentBestShot, rec bool) {
 	if !hub.HasSubs() {
 		return
 	}
-	s.sentLogMu.Lock()
-	log2 := make([]*SentBestShot, len(s.sentLog))
-	copy(log2, s.sentLog)
-	s.sentLogMu.Unlock()
-	b, _ := json.Marshal(map[string]interface{}{
-		"type":      "bestshots",
-		"bestshots": log2,
-		"rec":       rec,
-	})
-	hub.Broadcast(b)
+	b, _ := json.Marshal(map[string]interface{}{"type": "shot_add", "shot": shot, "rec": rec})
+	hub.BroadcastCtl(b)
+}
+
+// BroadcastShotRemove tells browsers to drop one shot from their gallery.
+func (s *ShotStore) BroadcastShotRemove(hub *Hub, camID string, trackID int, seq uint64) {
+	if !hub.HasSubs() {
+		return
+	}
+	b, _ := json.Marshal(map[string]interface{}{"type": "shot_remove", "cam": camID, "id": trackID, "seq": seq})
+	hub.BroadcastCtl(b)
 }
 
 // SentBestShot is what we show in the web UI gallery.
@@ -291,6 +292,7 @@ func sendBestShot(ctx context.Context, q Queue, hub *Hub, store *ShotStore,
 		JPEG:    cropJPEG,
 		Reason:  reason,
 		Score:   tc.score,
+		At:      time.Now(),
 	}
 	if err := q.Publish(ctx, f); err != nil {
 		log.Printf("[%s] %s publish failed: %v", camID, reason, err)
@@ -317,8 +319,8 @@ func sendBestShot(ctx context.Context, q Queue, hub *Hub, store *ShotStore,
 	}
 	store.sentLogMu.Unlock()
 
-	// Broadcast gallery update
-	store.BroadcastGallery(hub, g != nil && g.Rec != nil)
+	// Tell the browser about this one shot
+	store.BroadcastShotAdd(hub, shot, g != nil && g.Rec != nil)
 }
 
 // runCamera = one camera's whole pipeline:
@@ -350,6 +352,9 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 	var lastErr time.Time
 
 	// candidates accumulates best frames per track ID (only used in face/best-shot mode)
+	minFace := max(g.MinFace, 1)
+	live := strings.HasPrefix(c.Src, "rtsp://") || strings.HasPrefix(c.Src, "rtsps://")
+	const maxBacklog = 4 // live cameras: if we fall behind, skip to the newest frame instead of showing old video
 	candidates := make(map[int]*trackCandidate)
 	shotGap := uint64(max(int(g.ShotGap*float64(c.FPS)), 1)) // frames between follow-up shots
 	maxShots := max(g.MaxShots, 1)
@@ -357,6 +362,13 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 	debugBestShot := os.Getenv("DEBUG_BESTSHOT") == "1" || os.Getenv("DEBUG_BESTSHOT") == "true"
 
 	for f := range frames {
+		if live {
+			for len(frames) > maxBacklog {
+				f = <-frames
+				cs.In.Add(1)
+				cs.Dropped.Add(1)
+			}
+		}
 		cs.In.Add(1)
 		if hooks != nil {
 			hooks.OnFrame(f.JPEG) // O(1): counters + non-blocking snapshot hand-off
@@ -476,14 +488,14 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 								finalScore, qualityScore, frontalMult, lapVar, brightScore, _ := scoreFrame(tr.Face, tr.W, tr.H,
 									matchedPerson.Face.Score, faceCropImg, matchedPerson.Face)
 
-								// 1. Low floor gate: face width under minFaceWidthPx (24px)
-								if tr.Face.W < minFaceWidthPx {
+								// 1. Low floor gate: face width under minFace
+								if tr.Face.W < minFace {
 									if debugBestShot {
 										log.Printf("[bestshot debug] track=%d seq=%d w=%dpx (<%dpx floor, skipped) conf=%.2f front=%.2f sharp=%.1f bright=%.2f quality=%.3f score=%.3f",
-											tr.ID, f.Seq, tr.Face.W, minFaceWidthPx, matchedPerson.Face.Score, frontalMult, lapVar, brightScore, qualityScore, finalScore)
+											tr.ID, f.Seq, tr.Face.W, minFace, matchedPerson.Face.Score, frontalMult, lapVar, brightScore, qualityScore, finalScore)
 									}
 									if !tc.hasCandidate && tc.skipReason == "" {
-										tc.skipReason = fmt.Sprintf("floor (max width %dpx < %dpx)", tr.Face.W, minFaceWidthPx)
+										tc.skipReason = fmt.Sprintf("floor (max width %dpx < %dpx)", tr.Face.W, minFace)
 									}
 									continue
 								}
@@ -503,7 +515,7 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 								// 3. This frame qualifies as candidate!
 								tc.faceHits++
 								tc.windowHits++
-								isResolved := g.IsResolved(c.ID, tr.ID)
+								isResolved := g.IsSettled(c.ID, tr.ID)
 								replaced := false
 								shouldReplace := !tc.hasCandidate
 								if !shouldReplace {
@@ -587,7 +599,7 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 									tc.missed++
 									if tc.missed >= graceFrames {
 										// Track ended: send whatever best frame is still unsent
-										tidResolved := g.IsResolved(c.ID, tid)
+										tidResolved := g.IsSettled(c.ID, tid)
 										canUpgrade := tidResolved && tc.faceBox != nil && tc.lastSentFaceWidth > 0 && tc.faceBox.W >= int(float64(tc.lastSentFaceWidth)*1.4)
 										if tc.hasCandidate && tc.img != nil && tc.shots < maxShots && (!tidResolved || canUpgrade) {
 											finalizeReason := "bestshot"
@@ -603,8 +615,8 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 											if reason == "" {
 												if tc.maxFaceWidth == 0 {
 													reason = "no candidate (no face detected)"
-												} else if tc.maxFaceWidth < minFaceWidthPx {
-													reason = fmt.Sprintf("floor (max width %dpx < %dpx)", tc.maxFaceWidth, minFaceWidthPx)
+												} else if tc.maxFaceWidth < minFace {
+													reason = fmt.Sprintf("floor (max width %dpx < %dpx)", tc.maxFaceWidth, minFace)
 												} else {
 													reason = "quality below minshot"
 												}
