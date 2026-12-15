@@ -330,7 +330,7 @@ func sendBestShot(ctx context.Context, q Queue, hub *Hub, store *ShotStore,
 // Without -mp it tracks motion blobs. With -mp, MediaPipe runs ONLY on frames the gate lets
 // through, the tracker gives IDs to the PEOPLE it finds, and only frames with people are queued.
 func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, stats *Stats, store *ShotStore, hooks *CamHooks) {
-	frames := make(chan Frame, 64)
+	frames := make(chan Frame, 16)
 	go func() { runSource(ctx, g, &c, frames); close(frames) }()
 	if hooks != nil {
 		// when this camera stops, close every open track (emits their zone "exit" / track "leave" events)
@@ -354,7 +354,11 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 	// candidates accumulates best frames per track ID (only used in face/best-shot mode)
 	minFace := max(g.MinFace, 1)
 	live := strings.HasPrefix(c.Src, "rtsp://") || strings.HasPrefix(c.Src, "rtsps://")
-	const maxBacklog = 4 // live cameras: if we fall behind, skip to the newest frame instead of showing old video
+	const maxBacklog = 2 // live cameras: always stay on the newest frame instead of lagging behind
+	streamEvery := uint64(uiEvery)
+	if c.FPS <= 10 {
+		streamEvery = 1
+	}
 	candidates := make(map[int]*trackCandidate)
 	shotGap := uint64(max(int(g.ShotGap*float64(c.FPS)), 1)) // frames between follow-up shots
 	maxShots := max(g.MaxShots, 1)
@@ -671,7 +675,7 @@ func runCamera(ctx context.Context, g *Global, c CamConfig, q Queue, hub *Hub, s
 			cs.Dropped.Add(1)
 		}
 
-		if hub.HasSubs() && (sent || f.Seq%uiEvery == 0) {
+		if hub.HasSubs() && (sent || f.Seq%streamEvery == 0) {
 			b, _ := json.Marshal(Event{
 				Cam: c.ID, Seq: f.Seq, JPEG: f.JPEG, Boxes: uiBoxes, Tracks: tracks, Motion: res.Motion,
 				Sent: sent, State: state, Reason: f.Reason, Score: res.Score, Theta: c.Theta,

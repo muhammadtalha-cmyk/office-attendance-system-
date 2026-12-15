@@ -265,8 +265,8 @@ class AttendanceService:
         if img is None:
             return {"ok": False, "error": "Not a valid image file."}
         h, w = img.shape[:2]
-        if max(h, w) > 1600:
-            f = 1600.0 / max(h, w)
+        if max(h, w) > 800:
+            f = 800.0 / max(h, w)
             img = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
         faces = sorted(self.engine.faces(img), key=lambda f: f.area, reverse=True)
         if not faces:

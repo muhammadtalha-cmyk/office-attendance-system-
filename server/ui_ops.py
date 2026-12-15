@@ -3,6 +3,7 @@ import base64
 import http.client
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime, timedelta
@@ -157,8 +158,10 @@ def register(app):
         o = need_office()
         w.office_or_404(o["id"], write=True)
         f = _cam_form(request.form, True)
+        raw_code = (request.form.get("code") or f["name"] or "").strip()
+        code = re.sub(r"[^a-z0-9_-]+", "-", raw_code.lower()).strip("-")[:32] or f"cam-{int(time.time()) % 10000}"
         try:
-            cid = cameras.create(w.conn(), o["id"], request.form.get("code", "").strip().lower(), f["name"], f["role"], f["src"],
+            cid = cameras.create(w.conn(), o["id"], code, f["name"] or raw_code or code, f["role"], f["src"],
                                  f["fps"], f["width"], f["motion"], f["enabled"], f["record_enabled"], f["loop_file"])
         except ValueError as e:
             flash(str(e), "error")

@@ -204,6 +204,7 @@ func (s *Supervisor) heartbeats(ctx context.Context) {
 		}
 		now := time.Now()
 		var out []camHealth
+		var stalled []string
 		s.mu.Lock()
 		for id, w := range s.workers {
 			n := w.hooks.frames.Load()
@@ -220,7 +221,22 @@ func (s *Supervisor) heartbeats(ctx context.Context) {
 			case last == 0 && now.Sub(w.started) < 20*time.Second:
 				state = "reconnecting"
 			}
+			// Self-healing watchdog: if a previously active camera produces no frames for >30s, restart it.
+			if last > 0 && now.UnixMilli()-last > 30000 && now.Sub(w.started) > 30*time.Second {
+				stalled = append(stalled, id)
+			}
 			out = append(out, camHealth{Code: id, State: state, FPS: fps, LastFrameMS: last})
+		}
+		for _, id := range stalled {
+			if w := s.workers[id]; w != nil {
+				log.Printf("watchdog: camera %s stalled (>30s without frames) -> restarting worker", id)
+				cfgRaw := w.sig
+				s.stopLocked(id)
+				var cfg CamConfig
+				if err := json.Unmarshal([]byte(cfgRaw), &cfg); err == nil && cfg.ID != "" {
+					s.startLocked(ctx, cfg, cfgRaw)
+				}
+			}
 		}
 		s.mu.Unlock()
 		if len(out) > 0 {

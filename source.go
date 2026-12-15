@@ -61,7 +61,8 @@ func runFFmpeg(ctx context.Context, g *Global, c *CamConfig, isRTSP bool, seq *u
 	args := []string{"-hide_banner", "-loglevel", "error"}
 	if isRTSP {
 		args = append(args, "-rtsp_transport", "tcp", "-timeout", "5000000",
-			"-fflags", "nobuffer", "-flags", "low_delay")
+			"-fflags", "nobuffer", "-flags", "low_delay", "-max_delay", "500000",
+			"-analyzeduration", "1000000", "-probesize", "1000000")
 	} else {
 		if g.Realtime {
 			args = append(args, "-re")
@@ -75,7 +76,7 @@ func runFFmpeg(ctx context.Context, g *Global, c *CamConfig, isRTSP bool, seq *u
 	if hw := strings.TrimSpace(g.HWAccel); hw != "" && hw != "none" {
 		args = append(args, "-hwaccel", hw)
 	}
-	args = append(args, "-i", c.Src)
+	args = append(args, "-threads", "2", "-i", c.Src)
 	rec := recordArgs(g, c, recFmt)
 	if rec != nil {
 		// output 1: rolling buffer (stream copy), output 2: the MJPEG pipe below - both from the one decoded input

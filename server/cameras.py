@@ -132,7 +132,7 @@ def go_config(conn, record_allowed=True):
             "recordings_dir": config.recordings_dir(), "snapshots_dir": config.snapshots_dir()}
 
 
-def test_connection(src, timeout=12, ffmpeg="ffmpeg"):
+def test_connection(src, timeout=6, ffmpeg="ffmpeg"):
     """Grab ONE frame with ffmpeg. -> dict(ok, width, height, ms, error)"""
     args = [ffmpeg, "-hide_banner", "-loglevel", "error"]
     if src.startswith(("rtsp://", "rtsps://")):
